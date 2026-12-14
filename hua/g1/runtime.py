@@ -18,6 +18,7 @@ from . import evaluate, kitchen_eval
 from .assets import POLICY_REL, verify_assets
 from .kitchen import SEED as KITCHEN_SEED
 from .kitchen import kitchen
+from .motion import distance, pose, rotation, within_hold
 from .rgb import png
 from .room import room
 from .squat import open_squat
@@ -247,17 +248,47 @@ def simulate(
     return summary
 
 
-class RecordedDecisions:
-    """Replay original proposals. No object pose, control trace or online model."""
+def _demo_reply(reference, turn, observation):
+    """Resolve only explicitly recorded in-place gripper changes, using public proprioception."""
+    raw = reference["replies"][turn - 1]
+    if turn not in reference["hold_current_tcp"]:
+        return raw
+    proposal = json.loads(raw)
+    action = proposal["action"]
+    (waypoint,) = action["actions"]
+    if (
+        action["state_version"] != observation["state_version"]
+        or waypoint["grip"] == observation["grip"][action["hand"]]
+    ):
+        return raw
+    tcp = observation["tcp"]
+    start = pose(rotation(tcp["quat_wxyz"]), tcp["xyz_m"])
+    target = pose(rotation(waypoint["quat_wxyz"]), waypoint["xyz_m"])
+    if within_hold(*distance(target, start)):
+        return raw  # Preserve every byte of the original proposal when it is still valid.
+    waypoint.update(xyz_m=tcp["xyz_m"], quat_wxyz=tcp["quat_wxyz"])
+    return canonical(proposal)
 
-    def __init__(self, replies):
-        self.responses = iter(replies)
+
+class RecordedDecisions:
+    """Replay packaged proposals. No object pose, control trace or online model."""
+
+    def __init__(self, reference):
+        self.reference = reference
+        self.turn = 0
+        self.adjusted_holds = []
 
     def respond(self, request):
-        try:
-            return next(self.responses)
-        except StopIteration:
-            raise ValueError("recorded decisions exhausted without a terminal action") from None
+        return self.next_reply(json.loads(request.payload)["observation"])
+
+    def next_reply(self, observation):
+        self.turn += 1
+        if self.turn > len(self.reference["replies"]):
+            raise ValueError("recorded decisions exhausted without a terminal action")
+        reply = _demo_reply(self.reference, self.turn, observation)
+        if reply != self.reference["replies"][self.turn - 1]:
+            self.adjusted_holds.append(self.turn)
+        return reply
 
 
 def _reference(scenario):
@@ -283,8 +314,9 @@ def demo(output, *, scene="kitchen", viewer=None):
     reference = _reference(scenario)
     if reference["task"] != scenario.task or reference["seed"] != scenario.seed:
         raise ValueError("demo and scene configuration differ")
+    provider = RecordedDecisions(reference)
     result = simulate(
-        RecordedDecisions(reference["replies"]),
+        provider,
         output,
         scene=scene,
         task=reference["task"],
@@ -295,6 +327,7 @@ def demo(output, *, scene="kitchen", viewer=None):
     hashes, matches = _compare_streams(output, reference)
     save(output / "comparison.json", matches)
     result["matches_recording"] = all(matches.values())
+    result["adjusted_holds"] = provider.adjusted_holds
     # Separate numerical variation on another CPU from changes after recording.
     save(output / "summary.json", {**result, "physics_sha256": hashes})
     return result
@@ -302,13 +335,19 @@ def demo(output, *, scene="kitchen", viewer=None):
 
 def _verify_demo(folder, scene, log):
     reference = _reference(_scenario(scene.get("scene", "shelf")))
-    if (
-        any(scene.get(key) != reference[key] for key in ("task", "seed", "limit"))
-        or [row.get("reply") for row in log["turns"]] != reference["replies"]
-    ):
+    turns = log["turns"]
+    same_config = all(scene.get(key) == reference[key] for key in ("task", "seed", "limit"))
+    if not same_config or len(turns) != len(reference["replies"]):
         raise ValueError("episode inputs differ from the packaged demonstration")
+    provider = RecordedDecisions(reference)
+    for i, row in enumerate(turns, 1):
+        expected = provider.next_reply(row["input"]["observation"])
+        if row.get("reply") != expected:
+            raise ValueError(f"round {i}: reply differs from the packaged demonstration")
     hashes, matches = _compare_streams(folder, reference)
     summary = json.loads((folder / "summary.json").read_bytes())
+    if summary.get("adjusted_holds", []) != provider.adjusted_holds:
+        raise ValueError("demo adjusted holds do not match the recorded replies")
     # The original replay format omitted local hashes and matched the reference.
     if hashes != summary.get("physics_sha256", reference["physics_sha256"]):
         raise ValueError("demo physics stream digest mismatch")

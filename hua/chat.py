@@ -3,6 +3,8 @@
 import base64
 import json
 import os
+import re
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
@@ -13,6 +15,36 @@ from .agent import Request as Decision
 class _NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
+
+
+class ChatHTTPError(OSError):
+    """A bounded provider diagnostic intended for the local terminal only."""
+
+
+def _http_error(response, key):
+    status = f"Chat endpoint returned HTTP {response.code}"
+    data = response.read(8193)
+    text = data.decode("utf-8", errors="replace").strip()
+    if len(data) > 8192 or not text or text.startswith("<"):
+        return ChatHTTPError(status)
+    try:
+        error = json.loads(text)
+    except json.JSONDecodeError:
+        error = text
+    if isinstance(error, dict):
+        error = error.get("error", error.get("detail", error))
+    if isinstance(error, list) and error:
+        error = error[0]
+    if isinstance(error, dict):
+        error = error.get("message") or error.get("msg") or error.get("code")
+    if not isinstance(error, str):
+        return ChatHTTPError(status)
+    if key:
+        error = error.replace(key, "[redacted]")
+    error = re.sub(r"(?i)\bBearer\s+\S+", "Bearer [redacted]", error)
+    detail = " ".join(error.split())
+    detail = "".join(c for c in detail if c.isprintable())
+    return ChatHTTPError(f"{status} — {detail[:512]}" if detail else status)
 
 
 class Chat:
@@ -53,8 +85,12 @@ class Chat:
         if key := os.getenv("HUA_CHAT_KEY"):
             headers["Authorization"] = "Bearer " + key
         wire = Request(self.endpoint, data=json.dumps(packet).encode(), headers=headers)
-        with self.http.open(wire, timeout=240) as result:
-            raw = json.load(result)["choices"][0]["message"]["content"]
+        try:
+            with self.http.open(wire, timeout=240) as result:
+                raw = json.load(result)["choices"][0]["message"]["content"]
+        except HTTPError as exc:
+            with exc:
+                raise _http_error(exc, key) from None
         if not isinstance(raw, str):
             raise ValueError("the model did not return text")
         return raw

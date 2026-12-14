@@ -70,6 +70,10 @@ def distance(a, b):
     )
 
 
+def within_hold(length, angle):
+    return length <= 0.0001 and angle <= np.deg2rad(0.05)
+
+
 @dataclass(frozen=True)
 class Action:
     tcp: np.ndarray
@@ -147,10 +151,7 @@ def parse(
         target = pose(matrix, xyz)
         length, angle = distance(target, prev)
         if new != grip:
-            require(
-                length <= 0.0001 and angle <= np.deg2rad(0.05) and ticks >= 85,
-                "grip_hold",
-            )
+            require(within_hold(length, angle) and ticks >= 85, "grip_hold")
         # Cap mean translation and rotation separately. Keep the original
         # clock and pose for feedback. Validate even the unexecuted suffix
         # against the *requested* chain (especially its grip transitions).

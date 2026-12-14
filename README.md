@@ -60,6 +60,8 @@ G1 starts in the same kitchen, in the same pose. Only the instruction changes. W
 
 **Reproduce the middle kitchen video.** The default S1-A-T5 demo runs all 25 recorded decisions in a fresh MuJoCo simulation. The room, G1 and Stable-1000 are included. No model account is needed.
 
+On Ubuntu 24.04 with the system Python, install the virtual environment package with `sudo apt install python3.12-venv` if it is missing. This also fixes the `ensurepip is not available` error.
+
 From the repository root on Linux with Python 3.12 and EGL, run
 
 ```sh

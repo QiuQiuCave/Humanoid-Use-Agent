@@ -14,6 +14,7 @@ from threading import Event, Thread
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from hua.chat import ChatHTTPError
 from hua.g1.dialogue import ChatViewer, converse
 
 
@@ -46,7 +47,7 @@ class DialogueTests(unittest.TestCase):
         camera = Mock()
         camera.LiveCamera.return_value.frame.return_value = b"frame"
         stack.enter_context(patch.dict(sys.modules, {"hua.g1.live_camera": camera}))
-        stack.enter_context(patch("builtins.print"))
+        self.terminal = stack.enter_context(patch("builtins.print"))
         args = Namespace(viewer=True, viewer_port=0, no_browser=True, viewer_speed=4.0)
         self.v = stack.enter_context(ChatViewer(args))
         self.provider = Mock()
@@ -221,6 +222,16 @@ class DialogueTests(unittest.TestCase):
         self.assertEqual(s["history"][-1]["result"], "provider_error")
         self.provider.respond.assert_called_once()
         self.bodies[0].apply.assert_not_called()
+
+    def test_chat_endpoint_diagnostics_stay_in_terminal(self):
+        message = "Chat endpoint returned HTTP 400 — unsupported schema"
+        error = ChatHTTPError(message)
+        self.provider.respond.side_effect = error
+        self.post(text="Wait.")
+        state = self.wait_for("idle", 1)
+        self.terminal.assert_any_call(error, file=sys.stderr)
+        self.assertNotIn(message, json.dumps(state))
+        self.assertEqual(state["history"][-1]["result"], "provider_error")
 
     def test_reset_discards_a_reply_held_by_pause_and_preserves_its_receipt(self):
         started = Event()

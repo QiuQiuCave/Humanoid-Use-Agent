@@ -2,6 +2,7 @@
   "task": "Take the beverage can from the dining table and put it on the upper shelf of the pantry rack.",
   "seed": 1401,
   "limit": 40,
+  "hold_current_tcp": [23],
   "replies": [
     "{\"action\":{\"type\":\"forward\",\"state_version\":1,\"frame\":\"base_at_obs\",\"distance_m\":0.5},\"evidence\":\"The side view shows a clear path to the dining table, with a small red can near its front edge and shelving on either side.\",\"progress\":\"Approaching the dining table to identify the can and pantry rack.\",\"landmarks\":[{\"label\":\"red can candidate\",\"xyz_m\":[4.06,0.02,0.01],\"confidence\":0.61},{\"label\":\"wooden rack upper shelf\",\"xyz_m\":[4.95,-1.72,0.13],\"confidence\":0.51}]}",
     "{\"action\":{\"type\":\"forward\",\"state_version\":2,\"frame\":\"base_at_obs\",\"distance_m\":0.5},\"evidence\":\"The floor ahead is clear. The side view shows the red can near the front edge of the dining table and a wooden rack to the right.\",\"progress\":\"Continuing toward the dining table for a closer view of the can.\",\"landmarks\":[{\"label\":\"red can candidate\",\"xyz_m\":[3.44,-0.02,0.0],\"confidence\":0.69},{\"label\":\"wooden rack upper shelf\",\"xyz_m\":[4.15,-2.07,0.14],\"confidence\":0.55}]}",

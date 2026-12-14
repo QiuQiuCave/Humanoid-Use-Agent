@@ -1,9 +1,11 @@
 """An operator can replace a goal, never an action, in a live G1 world."""
 
 import json
+import sys
 import time
 from pathlib import Path
 
+from ..chat import ChatHTTPError
 from .live import LiveViewer
 
 
@@ -237,6 +239,8 @@ def _decide(viewer, provider, body, folder, turns, revision, request):
                 raise TypeError("expected a JSON string")
             encoded = raw.encode()
         except Exception as exc:  # noqa: BLE001 - Isolate third-party errors from the UI.
+            if isinstance(exc, ChatHTTPError):
+                print(exc, file=sys.stderr)
             row["exception"] = type(exc).__name__
             raw = ""
         else:

@@ -41,13 +41,16 @@ class LiveTests(unittest.TestCase):
         runtime = Mock()
         runtime.demo.return_value = {}
         with (
+            patch.dict(os.environ),
             patch.dict(sys.modules, {"hua.g1.runtime": runtime}),
             patch.object(sys, "argv", ["hua.g1", "demo", "--output", "runs/example"]),
             patch("hua.g1.assets.verify_assets"),
             patch("hua.g1.live.ThreadingHTTPServer") as listener,
             patch("builtins.print"),
         ):
+            os.environ.pop("OPENBLAS_NUM_THREADS", None)
             main()
+            self.assertEqual(os.environ["OPENBLAS_NUM_THREADS"], "1")
         listener.assert_not_called()
         runtime.demo.assert_called_once()
         self.assertIsNone(runtime.demo.call_args.kwargs["viewer"])

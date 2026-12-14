@@ -60,6 +60,8 @@ python -m hua.g1 chat --limit 40
 
 **复现上方厨房三段视频中间的那一场。** 默认演示 S1-A-T5 从原始起点出发，G1 走到餐桌前，夹起饮料罐，转身走到储物架前，放上层后撤手。MuJoCo 根据保存的 25 轮决策重新仿真。仓库自带厨房场景、G1 和 Stable-1000 权重，无需模型账号。
 
+使用 Ubuntu 24.04 系统自带的 Python 时，如果缺少虚拟环境组件，先运行 `sudo apt install python3.12-venv`。遇到 `ensurepip is not available` 报错时，安装后重新创建虚拟环境即可。
+
 在支持 EGL、安装了 Python 3.12 的 Linux 环境中，从仓库根目录运行以下命令。
 
 ```sh

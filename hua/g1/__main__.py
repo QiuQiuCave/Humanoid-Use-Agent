@@ -3,6 +3,7 @@
 import argparse
 import importlib
 import json
+import os
 from datetime import datetime
 from pathlib import Path
 from secrets import token_hex
@@ -59,6 +60,9 @@ def main():
     report.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     configure_renderer(args)
+    if args.mode == "demo":
+        # Match the recording's IK solve before NumPy loads. Respect explicit overrides.
+        os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     from .assets import verify_assets
 
     try:

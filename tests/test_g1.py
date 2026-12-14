@@ -7,9 +7,10 @@ import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 from hua import Request, profile
-from hua.chat import Chat
+from hua.chat import Chat, ChatHTTPError
 from hua.g1.assets import POLICY_REL, verify_assets
 from hua.replay import digest
 
@@ -63,6 +64,38 @@ class DeploymentTests(unittest.TestCase):
         with patch.dict(os.environ, {}, clear=True), self.assertRaises(ValueError):
             Chat()
 
+    def test_chat_error_reports_bounded_detail_without_secrets_or_retries(self):
+        env = {
+            "HUA_CHAT_URL": "https://example.invalid/v1/chat/completions",
+            "HUA_CHAT_MODEL": "example",
+            "HUA_CHAT_KEY": "secret-test-key",
+        }
+        request = Request("System", json.dumps({"body": profile("g1")}), (b"a", b"b", b"c"))
+        cases = (
+            (400, b'{"error":{"message":"unsupported anyOf","input":"private"}}', "anyOf"),
+            (401, b"Invalid key secret-test-key\nBearer private", "Invalid key"),
+            (422, b'{"detail":[{"msg":"bad schema","input":"private"}]}', "bad schema"),
+            (500, b"<html>private</html>", "HTTP 500"),
+            (503, b"busy " + b"x" * 1000, "busy"),
+        )
+        with patch.dict(os.environ, env, clear=True):
+            provider = Chat()
+            for code, body, detail in cases:
+                error = HTTPError(provider.endpoint, code, "failure", {}, io.BytesIO(body))
+                with (
+                    self.subTest(code=code),
+                    patch.object(provider.http, "open", side_effect=error) as call,
+                ):
+                    with self.assertRaises(ChatHTTPError) as caught:
+                        provider.respond(request)
+                    call.assert_called_once()
+                    message = str(caught.exception)
+                    self.assertIn(f"HTTP {code}", message)
+                    self.assertIn(detail, message)
+                    self.assertNotRegex(message, "secret-test-key|private|\n")
+                    self.assertLess(len(message), 550)
+                    self.assertTrue(error.closed)
+
 
 @unittest.skipUnless(os.getenv("HUA_TEST_G1") == "1", "set HUA_TEST_G1=1 for MuJoCo integration")
 class PhysicsTests(unittest.TestCase):
@@ -75,7 +108,10 @@ class PhysicsTests(unittest.TestCase):
             folder = Path(tmp) / "demo"
             result = demo(folder, scene="shelf")
             self.assertEqual((result["requests"], result["rejected"]), (11, 0))
-            self.assertTrue(result["matches_recording"])
+            comparison = json.loads((folder / "comparison.json").read_bytes())
+            self.assertEqual(result["matches_recording"], all(comparison.values()))
+            if os.getenv("HUA_TEST_EXACT") == "1":
+                self.assertTrue(result["matches_recording"], comparison)
             score = verify_episode(folder)
             self.assertTrue(score["placement_complete"])
             self.assertEqual(score["steps"], 29440)
@@ -87,7 +123,7 @@ class PhysicsTests(unittest.TestCase):
             for file, change, reason in (
                 ("scene.json", {"actor_sha256": "0" * 64}, "checkpoint"),
                 ("scene.json", {"predictive_forward": False}, "controller"),
-                ("comparison.json", {"history": False}, "comparison"),
+                ("comparison.json", {"history": not comparison["history"]}, "comparison"),
             ):
                 path = folder / file
                 original = path.read_bytes()

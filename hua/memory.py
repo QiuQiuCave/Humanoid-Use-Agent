@@ -2,11 +2,6 @@
 
 from collections import deque
 
-try:
-    import numpy as np
-except ImportError:
-    np = None  # The standalone protocol and trace viewer also run without NumPy.
-
 from .action import PUBLIC_ERRORS, REJECTION_HISTORY, Rejected, number, require, vector
 
 
@@ -76,6 +71,14 @@ class Memory:
             )
 
     def advance(self, transform, version):
+        if not self.landmarks:
+            return
+        # Delay BLAS initialization until the demo CLI has configured its thread count.
+        try:
+            import numpy as np
+        except ImportError:
+            np = None  # The standalone protocol and trace viewer also run without NumPy.
+
         # Match the simulator's matrix multiplication so serialized landmark
         # coordinates in fresh model requests follow the original recordings.
         if np is not None:
