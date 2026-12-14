@@ -4,9 +4,13 @@ type: software
 title: "Humanoid-Use Agent (HUA)"
 version: "0.1.0"
 authors:
-  - name: "QiuQiuCave"
-    email: "176880060+QiuQiuCave@users.noreply.github.com"
-    website: "https://github.com/QiuQiuCave"
+  - given-names: "Ziyu"
+    family-names: "Qiu"
+    affiliation: "The University of Hong Kong"
+    email: "qiuziyu666@gmail.com"
+  - given-names: "Xintao"
+    family-names: "Yan"
+    affiliation: "The University of Hong Kong"
 repository-code: "https://github.com/QiuQiuCave/Humanoid-Use-Agent"
 license: Apache-2.0
 keywords:

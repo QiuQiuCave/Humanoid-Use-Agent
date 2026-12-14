@@ -1,6 +1,11 @@
 [![HUA · Towards General-Purpose Humanoid-Use Agents. Zero-shot whole-body loco-manipulation across embodiments, tasks, and environments.](docs/media/cover-en.webp)](https://qiuqiucave.github.io/Humanoid-Use-Agent/)
 
 <p align="center">
+  <strong>Ziyu Qiu · Xintao Yan</strong>&ensp;<img src="docs/media/university-crests.webp" width="112" height="32" align="middle" alt="The University of Hong Kong, Tsinghua University, Shanghai Jiao Tong University"><br>
+  <a href="mailto:qiuziyu666@gmail.com">qiuziyu666@gmail.com</a>
+</p>
+
+<p align="center">
   <a href="https://qiuqiucave.github.io/Humanoid-Use-Agent/"><strong>Project website</strong></a> ·
   <a href="#run-g1">Quick start</a> ·
   <a href="#hua-chat">HUA Chat</a> ·
@@ -82,4 +87,4 @@ The [agent](hua/agent.py) sends relative base goals, hand poses and grip command
 
 ---
 
-[**Cite HUA**](CITATION.cff) · QiuQiuCave · [Apache-2.0](LICENSE) · [Unitree BSD-3-Clause](g1_description/LICENSE.unitree_ros) · [Acknowledgments](NOTICE.md)
+[**Cite HUA**](CITATION.cff) · [BibTeX](CITATION.bib) · [Apache-2.0](LICENSE) · [Unitree BSD-3-Clause](g1_description/LICENSE.unitree_ros) · [Acknowledgments](NOTICE.md)

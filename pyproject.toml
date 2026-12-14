@@ -8,7 +8,10 @@ version = "0.1.0"
 description = "Humanoid-Use Agent (HUA) with a numerical body interface and G1 simulation"
 readme = "README.md"
 requires-python = ">=3.10"
-authors = [{ name = "QiuQiuCave", email = "176880060+QiuQiuCave@users.noreply.github.com" }]
+authors = [
+    { name = "Ziyu Qiu" },
+    { name = "Xintao Yan" },
+]
 license = "Apache-2.0 AND BSD-3-Clause"
 license-files = ["LICENSE", "NOTICE.md", "g1_description/LICENSE.unitree_ros"]
 dependencies = []
