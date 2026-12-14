@@ -3,6 +3,7 @@
 <p align="center">
   <a href="https://qiuqiucave.github.io/Humanoid-Use-Agent/?lang=zh"><strong>项目官网</strong></a> ·
   <a href="#运行-g1">快速开始</a> ·
+  <a href="#hua-chat">HUA Chat</a> ·
   <a href="docs/g1.md#drive-the-same-body-with-a-new-provider">接入模型</a> ·
   <a href="docs/protocol.md">动作协议</a> ·
   <a href="README.md">English</a>
@@ -17,6 +18,22 @@
 [![左侧 G1 夹起纸盒再放下，右侧 R2 推着纸盒沿桌面移动。两台机器人都让塑料瓶留在原位。](docs/media/bodies.webp)](https://qiuqiucave.github.io/Humanoid-Use-Agent/?lang=zh#bodies)
 
 左侧的 **Unitree G1** 用平行夹爪把纸盒提起再放下。右侧的 **Openmind R2** 用五指手沿桌面推移纸盒。GPT-6.3 Astra 收到相同的系统提示和任务指令，结合各自的身体说明选了两种做法。两台机器人都在首次尝试中完成了任务。
+
+## HUA Chat
+
+在浏览器中输入指令，按 **Enter**，实时观看 G1 行动。第一项任务结束后，可以直接下达下一条指令。机器人保留当前站位、抓握状态和近期记忆，场景中的物体也留在原处。
+
+[![输入第一条指令，G1 把红罐送到料理台。再输入第二条指令，G1 把绿纸盒放到蓝瓶旁。](docs/media/hua-chat.webp)](docs/g1.md#chat-with-g1)
+
+*英文对话为交互示例，动作画面取自 S1-A-T7 厨房演示，节选以 3 倍速播放。*
+
+[安装 G1 仿真环境](#运行-g1)并[接入多模态模型](docs/g1.md#drive-the-same-body-with-a-new-provider)后，运行以下命令。
+
+```sh
+python -m hua.g1 chat --limit 40
+```
+
+勾选 **One decision** 可以逐轮查看模型决策。执行中用 **Update** 更换目标，机器人会先做完当前动作。整个会话共用 40 次请求额度。[查看交互指南](docs/g1.md#chat-with-g1)
 
 ## 同一间厨房，三条不同的指令
 
@@ -55,12 +72,6 @@ python -m hua.g1 demo --viewer
 
 ```sh
 python -m hua.g1 run --viewer --limit 40
-```
-
-**[在网页里与 G1 对话](docs/g1.md#chat-with-g1)。** 先发“拿起红色饮料罐”，再发“现在把它放到货架上层”。两条指令之间，机器人会保留站位、抓持状态和记忆。
-
-```sh
-python -m hua.g1 chat --limit 40
 ```
 
 ## System 2 → System 0

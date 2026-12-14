@@ -3,6 +3,7 @@
 <p align="center">
   <a href="https://qiuqiucave.github.io/Humanoid-Use-Agent/"><strong>Project website</strong></a> ·
   <a href="#run-g1">Quick start</a> ·
+  <a href="#hua-chat">HUA Chat</a> ·
   <a href="docs/g1.md#drive-the-same-body-with-a-new-provider">Connect a model</a> ·
   <a href="docs/protocol.md">Action protocol</a> ·
   <a href="README_zh.md">简体中文</a>
@@ -17,6 +18,22 @@
 [![Left, Unitree G1 lifts the carton. Right, Openmind R2 slides it across the table. Both leave the bottle in place.](docs/media/bodies.webp)](https://qiuqiucave.github.io/Humanoid-Use-Agent/#bodies)
 
 **Unitree G1** lifts the carton with its parallel gripper. **Openmind R2** slides it with its five-finger hand. GPT-6.3 Astra received the same system prompt and instruction with each robot’s own body description. Both succeeded on the first attempt.
+
+## HUA Chat
+
+Enter an instruction in the browser and press **Enter** to watch G1 act in real time. When the task ends, issue a follow-up instruction in the same scene. G1 retains its pose, grasp and recent action history between instructions.
+
+[![Two successive instructions in HUA Chat. G1 moves the red can to the kitchen counter, then places the green carton beside the blue bottle.](docs/media/hua-chat.webp)](docs/g1.md#chat-with-g1)
+
+*Illustrative dialogue with excerpts from the S1-A-T7 kitchen demonstration at 3× speed.*
+
+[Install the G1 simulator](#run-g1) and [connect a multimodal model](docs/g1.md#drive-the-same-body-with-a-new-provider), then launch HUA Chat.
+
+```sh
+python -m hua.g1 chat --limit 40
+```
+
+Select **One decision** to inspect a single model response. Use **Update** to change the goal after the current action. The 40-request limit applies to the entire session. [View chat controls](docs/g1.md#chat-with-g1)
 
 ## Same kitchen. Three instructions.
 
@@ -55,12 +72,6 @@ In the [live viewer](docs/g1.md#live-viewer), press **Start** to watch the 82.5-
 
 ```sh
 python -m hua.g1 run --viewer --limit 40
-```
-
-**[Give G1 a follow-up instruction](docs/g1.md#chat-with-g1).** Try “Pick up the red can.” Then ask “Now put it on the upper shelf.” The robot keeps its grip, position and memory between messages.
-
-```sh
-python -m hua.g1 chat --limit 40
 ```
 
 ## System 2 → System 0
