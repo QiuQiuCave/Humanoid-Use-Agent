@@ -139,11 +139,28 @@ class _Handler(BaseHTTPRequestHandler):
         if origin and urlsplit(origin).netloc != self.headers.get("Host"):
             return self._send(status=403)
         command = self.path.removeprefix(v.prefix + "control/")
+        if command in ("message", "reset", "end") and v.chat_enabled:
+            if (
+                self.headers.get_content_type() != "application/json"
+                or "Transfer-Encoding" in self.headers
+            ):
+                return self._send(status=400)
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 24576:
+                    return self._send(status=400)
+                self.connection.settimeout(5)
+                payload = json.loads(self.rfile.read(size).decode("utf-8"))
+            except (OSError, ValueError, RecursionError):
+                return self._send(status=400)
+            return self._send(status=v.post(command, payload))
         self._send(status=204 if v.control(command) else 400)
 
 
 class LiveViewer:
     """Pace the simulation clock. A separate GL thread consumes the latest pose only."""
+
+    chat_enabled = False
 
     def __init__(self, args):
         self.args = args
@@ -192,7 +209,8 @@ class LiveViewer:
             self.cv.wait_for(lambda: self.frame is not None or self.camera_error is not None)
             if self.camera_error:
                 raise RuntimeError("Cannot initialize spectator camera") from self.camera_error
-        print(f"Live viewer · press Start in your browser\n{self.url}", flush=True)
+        hint = "enter a task" if self.chat_enabled else "press Start"
+        print(f"Live viewer · {hint} in your browser\n{self.url}", flush=True)
         desktop = (
             os.getenv("DISPLAY")
             or os.getenv("WAYLAND_DISPLAY")
@@ -200,6 +218,8 @@ class LiveViewer:
         )
         if not self.args.no_browser and desktop:
             threading.Thread(target=webbrowser.open, args=(self.url,), daemon=True).start()
+        if self.chat_enabled:
+            return
         with self.cv:
             self.cv.wait_for(lambda: not self.paused)
             self.phase = "warmup"
@@ -320,8 +340,8 @@ class LiveViewer:
                         self.decision[key] = packet[key][:512]
             except (KeyError, ValueError, TypeError, RecursionError):
                 self.decision = {"action": {"type": "invalid"}}
-            self.phase = "acting"
             self.cv.wait_for(lambda: not self.paused)
+            self.phase = "acting"
 
     def receipt(self, result, error=None):
         with self.cv:

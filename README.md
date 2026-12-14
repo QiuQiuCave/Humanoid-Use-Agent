@@ -57,6 +57,12 @@ In the [live viewer](docs/g1.md#live-viewer), press **Start** to watch the 82.5-
 python -m hua.g1 run --viewer --limit 40
 ```
 
+**[Give G1 a follow-up instruction](docs/g1.md#chat-with-g1).** Try “Pick up the red can.” Then ask “Now put it on the upper shelf.” The robot keeps its grip, position and memory between messages.
+
+```sh
+python -m hua.g1 chat --limit 40
+```
+
 ## System 2 → System 0
 
 ![The model observes, selects a numerical action and receives feedback from the body. Physical evaluation runs separately.](docs/media/architecture.svg)

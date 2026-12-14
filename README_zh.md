@@ -57,6 +57,12 @@ python -m hua.g1 demo --viewer
 python -m hua.g1 run --viewer --limit 40
 ```
 
+**[在网页里与 G1 对话](docs/g1.md#chat-with-g1)。** 先发“拿起红色饮料罐”，再发“现在把它放到货架上层”。两条指令之间，机器人会保留站位、抓持状态和记忆。
+
+```sh
+python -m hua.g1 chat --limit 40
+```
+
 ## System 2 → System 0
 
 ![模型观察环境、选择数值动作，身体执行后返回反馈。任务结束后独立验收。](docs/media/architecture-zh.svg)

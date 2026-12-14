@@ -26,6 +26,14 @@ def main():
     sub.add_parser("check", help="check the G1 assets, checkpoint and kitchen")
     demo = sub.add_parser("demo", help="run offline with archived model decisions")
     live = sub.add_parser("run", help="run a user-selected provider in the same room")
+    chat = sub.add_parser("chat", help="give G1 successive tasks from the live browser")
+    add_viewer_options(chat)
+    chat.set_defaults(viewer=True)
+    chat.add_argument("--provider", default="hua.chat:Chat", help="Python module:factory")
+    chat.add_argument(
+        "--limit", type=int, help="total requests across tasks and scene resets (default 40)"
+    )
+    chat.add_argument("--output", type=Path, help="new session directory")
     for cmd in (demo, live):
         cmd.add_argument(
             "--scene",
@@ -86,6 +94,19 @@ def main():
         if args.output is None:
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
             args.output = Path("runs") / f"{stamp}-{args.mode}-{token_hex(3)}"
+        if args.mode == "chat":
+            from .dialogue import ChatViewer, converse
+            from .dialogue_body import open_body
+
+            limit = 40 if args.limit is None else args.limit
+            if limit < 1:
+                parser.error("--limit must be positive")
+            provider = factory(args.provider)
+            print(f"Session directory: {args.output}", flush=True)
+            with ChatViewer(args) as viewer:
+                result = converse(viewer, provider, args.output, limit=limit, open_body=open_body)
+            print(json.dumps(result, indent=2))
+            return
         if args.mode == "run":
             if not args.viewer and (args.provider is None or args.limit is None):
                 parser.error("run requires --provider and --limit without --viewer")
