@@ -38,7 +38,7 @@ G1 starts in the same kitchen, in the same pose. Only the instruction changes. W
 
 **Reproduce the middle kitchen video.** The default S1-A-T5 demo runs all 25 recorded decisions in a fresh MuJoCo simulation. The room, G1 and Stable-1000 are included. No model account is needed.
 
-From the repository root on Linux with Python 3.12, EGL and FFmpeg, run
+From the repository root on Linux with Python 3.12 and EGL, run
 
 ```sh
 python3.12 -m venv .venv
@@ -46,16 +46,15 @@ python3.12 -m venv .venv
 python -m pip install '.[g1]'
 export MUJOCO_GL=egl
 python -m hua.g1 check
-python -m hua.g1 demo --output runs/kitchen --video
-python -m hua.g1 verify runs/kitchen
+python -m hua.g1 demo --viewer
 ```
 
-Open [the demo guide](docs/g1.md) or watch the full 82.5-second run in `runs/kitchen/replay.mp4`.
+In the [live viewer](docs/g1.md#live-viewer), press **Start** to watch the 82.5-second episode or **Step** to inspect one decision at a time. Switch to the hand camera as G1 reaches for the can. You can also [save the run as an MP4](docs/g1.md#run-a-complete-episode).
 
 **Try your own model.** Set `HUA_CHAT_URL`, `HUA_CHAT_MODEL` and, if needed, `HUA_CHAT_KEY` for a [compatible multimodal endpoint](docs/g1.md#drive-the-same-body-with-a-new-provider). Start a new run in the same kitchen with the same instruction and empty memory.
 
 ```sh
-python -m hua.g1 run --provider hua.chat:Chat --limit 40 --output runs/my-model --video
+python -m hua.g1 run --viewer --limit 40
 ```
 
 ## System 2 → System 0

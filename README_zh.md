@@ -38,7 +38,7 @@
 
 **复现上方厨房三段视频中间的那一场。** 默认演示 S1-A-T5 从原始起点出发，G1 走到餐桌前，夹起饮料罐，转身走到储物架前，放上层后撤手。MuJoCo 根据保存的 25 轮决策重新仿真。仓库自带厨房场景、G1 和 Stable-1000 权重，无需模型账号。
 
-在支持 EGL、安装了 Python 3.12 和 FFmpeg 的 Linux 环境中，从仓库根目录运行以下命令。
+在支持 EGL、安装了 Python 3.12 的 Linux 环境中，从仓库根目录运行以下命令。
 
 ```sh
 python3.12 -m venv .venv
@@ -46,16 +46,15 @@ python3.12 -m venv .venv
 python -m pip install '.[g1]'
 export MUJOCO_GL=egl
 python -m hua.g1 check
-python -m hua.g1 demo --output runs/kitchen --video
-python -m hua.g1 verify runs/kitchen
+python -m hua.g1 demo --viewer
 ```
 
-打开 `runs/kitchen/replay.mp4` 观看 82.5 秒完整演示。更多用法见[运行指南](docs/g1.md)。
+打开[实时窗口](docs/g1.md#live-viewer)，点击**开始**观看完整的 82.5 秒仿真，或用**单步执行**逐轮查看模型看到的画面和给出的动作。靠近红罐时可以切到手部特写。也可以[导出 MP4](docs/g1.md#run-a-complete-episode)。
 
 **接入自己的模型。** 按[模型接入指南](docs/g1.md#drive-the-same-body-with-a-new-provider) 设置 `HUA_CHAT_URL`、`HUA_CHAT_MODEL` 和可选的 `HUA_CHAT_KEY`。下方命令会重置厨房、机器人和记忆，由你的模型从第一帧开始自主决策。
 
 ```sh
-python -m hua.g1 run --provider hua.chat:Chat --limit 40 --output runs/my-model --video
+python -m hua.g1 run --viewer --limit 40
 ```
 
 ## System 2 → System 0

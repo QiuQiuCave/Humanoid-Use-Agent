@@ -40,7 +40,7 @@ include-package-data = false
 "hua.g1.resources.policy.hua_loco.stable1000" = ["actor.onnx", "config.json", "parity.npz"]
 hua = ["viewer.html"]
 "hua.profiles" = ["*.json"]
-"hua.g1" = ["g1m04en.json", "s1_a_t5.json", "kitchen/scene.xml", "kitchen/*.png"]
+"hua.g1" = ["live.html", "g1m04en.json", "s1_a_t5.json", "kitchen/scene.xml", "kitchen/*.png"]
 
 [tool.ruff]
 line-length = 100

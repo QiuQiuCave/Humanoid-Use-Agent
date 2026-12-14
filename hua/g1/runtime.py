@@ -54,7 +54,8 @@ def save(path, value):
 class Simulation:
     """One backend per episode. Only synchronized images and body state cross to the agent."""
 
-    def __init__(self, session):
+    def __init__(self, session, viewer=None):
+        self.viewer = viewer
         self.session = session
         self.origin = self.previous = None
         self.positions = [session.plant.data.qpos.copy()]
@@ -64,6 +65,8 @@ class Simulation:
     def _tick(self, ctrl, q, _velocity):
         self.positions.append(q)
         self.torques.append(ctrl)
+        if self.viewer and len(self.torques) % 20 == 0:
+            self.viewer.tick(len(self.torques), q)
 
     def hold(self, ticks):
         for _ in range(ticks):
@@ -111,6 +114,9 @@ class Recording:
         self.turn = None
 
     def respond(self, request: Request) -> str:
+        # A paused step must not count a future request if the operator stops here.
+        if self.sim.viewer:
+            self.sim.viewer.request(request.rgb)
         directory = self.root / f"{len(self.trace['turns']) + 1:03d}"
         directory.mkdir()
         (directory / "prompt.txt").write_text(request.prompt, encoding="utf-8")
@@ -141,13 +147,17 @@ class Recording:
             encoded = raw.encode()
             (directory / "reply.txt").write_bytes(encoded)
             self.turn.update(reply=raw, reply_sha256=digest(encoded))
-            return raw
         finally:
             self.turn["wait_s"] = time.monotonic() - start
             save(self.root / "trace.json", self.trace)
+        if self.sim.viewer:
+            self.sim.viewer.reply(raw)
+        return raw
 
     def receipt(self, result, error):
         self.turn.update(result=result, error=error, end_ms=len(self.sim.torques))
+        if self.sim.viewer:
+            self.sim.viewer.receipt(result, error)
         save(self.root / "trace.json", self.trace)
 
 
@@ -159,6 +169,7 @@ def simulate(
     task: str | None = None,
     seed: int | None = None,
     limit: int = 40,
+    viewer=None,
 ):
     """Start a fresh episode. The live path never loads demonstration replies."""
     scenario = _scenario(scene)
@@ -189,7 +200,16 @@ def simulate(
     }
     save(output / "scene.json", metadata)
     with open_squat(model, policy, predictive_forward=True) as session:
-        sim = Simulation(session)
+        sim = Simulation(session, viewer)
+        if viewer:
+            viewer.start(
+                model,
+                sim.positions[0],
+                scene=scene,
+                task=task,
+                limit=limit,
+                recorded=isinstance(provider, RecordedDecisions),
+            )
         recorder = Recording(output, provider, sim, task, limit)
         outcome = "interrupted"
         try:
@@ -201,6 +221,8 @@ def simulate(
                 sim.hold(scenario.finish_ticks)
             outcome = reason
         finally:
+            if viewer and outcome != "interrupted":
+                viewer.verifying()
             sim.save_physics(output / "physics.npz")
             (output / "outcome.txt").write_text(outcome, encoding="utf-8")
             turns = recorder.trace["turns"]
@@ -254,7 +276,7 @@ def _compare_streams(folder, reference):
     return hashes, {k: hashes[k] == v for k, v in expected.items()}
 
 
-def demo(output, *, scene="kitchen"):
+def demo(output, *, scene="kitchen", viewer=None):
     """Re-execute archived decisions through the same agent and physics as a new model."""
     output = Path(output)
     scenario = _scenario(scene)
@@ -268,6 +290,7 @@ def demo(output, *, scene="kitchen"):
         task=reference["task"],
         seed=reference["seed"],
         limit=reference["limit"],
+        viewer=viewer,
     )
     hashes, matches = _compare_streams(output, reference)
     save(output / "comparison.json", matches)

@@ -3,7 +3,11 @@
 import argparse
 import importlib
 import json
+from datetime import datetime
 from pathlib import Path
+from secrets import token_hex
+
+from .live import LiveViewer, add_viewer_options, configure_renderer
 
 
 def factory(path):
@@ -29,10 +33,11 @@ def main():
             default="kitchen",
             help="S1-A-T5 kitchen (default) or original G1M04EN shelf",
         )
-        cmd.add_argument("--output", type=Path, required=True, help="new episode directory")
+        add_viewer_options(cmd)
+        cmd.add_argument("--output", type=Path, help="new directory (default: unique under runs/)")
         cmd.add_argument("--video", action="store_true", help="also render replay.mp4")
-    live.add_argument("--provider", required=True, help="Python module:factory")
-    live.add_argument("--limit", type=int, required=True, help="maximum calls to respond()")
+    live.add_argument("--provider", help="Python module:factory (viewer default: hua.chat:Chat)")
+    live.add_argument("--limit", type=int, help="maximum provider requests (viewer default: 40)")
     live.add_argument("--task", help="override the original English instruction")
     live.add_argument("--seed", type=int, help="scene seed (kitchen is fixed at 1401)")
     check = sub.add_parser("verify", help="repeat protocol and torque checks for a saved run")
@@ -45,6 +50,7 @@ def main():
     report.add_argument("folder", type=Path)
     report.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    configure_renderer(args)
     from .assets import verify_assets
 
     try:
@@ -77,17 +83,29 @@ def main():
         from .runtime import demo as replay_demo
         from .runtime import simulate
 
-        if args.mode == "demo":
-            result = replay_demo(args.output, scene=args.scene)
-        else:
-            result = simulate(
-                factory(args.provider),
-                args.output,
-                scene=args.scene,
-                task=args.task,
-                limit=args.limit,
-                seed=args.seed,
-            )
+        if args.output is None:
+            stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
+            args.output = Path("runs") / f"{stamp}-{args.mode}-{token_hex(3)}"
+        if args.mode == "run":
+            if not args.viewer and (args.provider is None or args.limit is None):
+                parser.error("run requires --provider and --limit without --viewer")
+            provider = factory(args.provider or "hua.chat:Chat")
+        print(f"Episode directory: {args.output}", flush=True)
+        with LiveViewer(args) as viewer:
+            if args.mode == "demo":
+                result = replay_demo(args.output, scene=args.scene, viewer=viewer)
+            else:
+                result = simulate(
+                    provider,
+                    args.output,
+                    scene=args.scene,
+                    task=args.task,
+                    limit=40 if args.limit is None else args.limit,
+                    seed=args.seed,
+                    viewer=viewer,
+                )
+            if viewer:
+                viewer.finish(result)
         print(json.dumps(result, indent=2), flush=True)
         if args.video:
             from .video import render
@@ -96,6 +114,8 @@ def main():
             print(f"Saved {args.output / 'replay.mp4'}")
     except (OSError, ValueError, ModuleNotFoundError) as exc:
         parser.error(str(exc))
+    except KeyboardInterrupt:
+        parser.exit(130, "Stopped.\n")
 
 
 if __name__ == "__main__":
