@@ -57,6 +57,20 @@ nav a:hover,.repo:hover,.footlinks a:hover,#language:hover,.bottom a:hover{opaci
 .paper-scope>span{padding-top:.55em;padding-bottom:.08em}
 .paper-name>span[lang=zh]{letter-spacing:.012em;font-size:.89em;line-height:1.32;text-wrap:balance;max-width:14em}
 .paper-scope>span[lang=zh]{font-size:1.05em;line-height:1.55;letter-spacing:.03em}
+.byline{display:flex;align-items:center;flex-wrap:wrap;gap:1em;margin-top:clamp(18px,3.2svh,36px);font-size:clamp(15px,1.25vw,21px);line-height:1.32}
+.byline strong{font-weight:750;word-spacing:.05em}
+.crests{display:flex;align-items:center;gap:.55em;--size:clamp(34px,2.7vw,44px)}
+.crests::before{content:"";height:1.28em;width:1px;margin-right:.35em;background:#ffffff69}
+.crests img,.crests span{width:var(--size);height:var(--size)}
+.crests span{display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:50%;background:#fff}
+/* The university JPEG includes a wide white margin around the circular crest. */
+.crests .tsinghua img{max-width:none;width:auto;height:125%;flex:none;transform:translate(1%,1%)}
+@media(max-width:650px),(max-height:550px){
+ .byline{gap:.75em}
+ .crests{--size:clamp(29px,8.3vw,34px);gap:.44em}
+ .crests::before{margin-right:.16em}
+}
+@media(max-width:345px){.byline{gap:.54em}.crests{gap:.34em}}
 .eyebrow,small,.footlinks{font-weight:700;letter-spacing:.105em;text-transform:uppercase;font-size:12px;line-height:1.5}
 .eyebrow{display:flex;align-items:center;gap:15px}
 #bodies figure:last-child small{text-transform:none}
@@ -127,7 +141,12 @@ figcaption h3{margin-top:5px}
 footer{padding:34px 0 56px}
 footer .bar>span{color:var(--muted);font-size:14px}
 footer .repo{margin-left:auto}
-.footlinks{border-top:1px solid var(--rule);padding-top:27px;gap:16px 36px;flex-wrap:wrap}
+.footer-row,footer address{display:flex;align-items:center}
+.footer-row{border-top:1px solid var(--rule);padding-top:27px;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.footlinks{gap:16px 36px;flex-wrap:wrap}
+footer address{font-size:14px;font-weight:700;font-style:normal;gap:6px 18px;flex-wrap:wrap}
+footer address a{color:var(--muted);font-weight:500}
+footer address a:hover{color:var(--hot)}
 html[lang=zh] :is(h1,h2,h3,.lead,.demo strong,p){letter-spacing:0;line-height:1.26}
 html[lang=zh] :is(.lead,p){line-height:1.72}
 
@@ -272,6 +291,7 @@ html:has(dialog[open]){overflow:hidden}
   bottom:max(88px,12svh);transform:none;
  }
  .headline p{margin-top:1.9svh}
+ .byline{font-size:clamp(14px,3.9vw,18px);margin-top:2svh}
  .paper-name>span{padding-top:.55em}
  .paper-scope>span{padding-top:.4em}
  .paper-name>span[lang=zh]{max-width:none}
@@ -283,6 +303,7 @@ html:has(dialog[open]){overflow:hidden}
  .splash{min-height:435px}
  .headline{--word-width:215px;--name-size:19px;--zero-size:42px;--scope-size:13px;bottom:49%;transform:translateY(50%)}
  .headline p{margin-top:14px}
+ .byline{margin-top:12px;font-size:13px}
  .splash>video{height:100%}
  .splash:before{background:linear-gradient(#080f12aa,transparent 22%,transparent 69%,#080f12bb)}
  .splash:after{background:linear-gradient(90deg,#0b1012dc,#0b101298 38%,transparent 82%)}
