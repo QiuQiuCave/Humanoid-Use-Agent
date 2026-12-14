@@ -46,6 +46,26 @@ The memory retains up to six accepted commands with feedback, eight estimated la
 
 A trace stores a body name, instruction, budget, and ordered rounds. Each round includes the elapsed simulation time in milliseconds, public input fields, three RGB digests, the original response string, message digests, and a recorded receipt. The verifier reconstructs the full prompt and checks the saved SHA-256 digests. It also recomputes memory, allowing an absolute tolerance of 1e-12 m only on transformed landmark coordinates. Receipt consistency checks use saved results. Digests detect accidental changes relative to the supplied record. They do not authenticate the source or certify a physical outcome.
 
+## Compare two bodies
+
+> Move the sample tube on the lab bench next to the short tin. Leave the short tin where it is.
+
+Run these commands from the repository root with the Python standard library.
+
+```sh
+python3 -m hua replay examples/S6-D-T6/g1.json examples/S6-D-T6/r2v2.json --verbose
+python3 -m hua.viewer examples/S6-D-T6 --output replay.html
+```
+
+Open `replay.html` and compare rounds 2 and 3. At 4.80 s, G1 proposed an unreachable hand pose and revised the target on the same camera images. In round 3, R2 chose a posture change specific to its body.
+
+| Body | Hand | Decisions | Rejected before motion | Original physical check |
+| --- | --- | ---: | ---: | --- |
+| [G1](../examples/S6-D-T6/g1.json) | Parallel gripper | 15 | 3 | Passed |
+| [R2](../examples/S6-D-T6/r2v2.json) | Five fingers | 9 | 0 | Passed |
+
+The two first attempts on HUA-Bench S6-D-T6 share the same system prompt and task. The viewer replays public decision records. Physical checks come from the original experiments. The R2 profile uses the identifier `r2v2`. Its physical assets and policy weights are separate from this distribution.
+
 ## Media
 
 For G1 simulation runs, use the [single-episode report command](g1.md). The directions below apply to the paired trace examples.
