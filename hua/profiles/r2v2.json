@@ -1,0 +1,73 @@
+{
+  "actions": {
+    "abort": "reason is a nonempty string of at most 512 characters.",
+    "adjust": "frame=\"base_at_obs\", forward dx_m and left dy_m. Total distance greater than 0 and at most 0.15. Only in walk or carry mode.",
+    "finish": "No additional parameters. Request evaluation.",
+    "forward": "frame=\"base_at_obs\", forward distance_m greater than 0 and at most 0.5. Only in walk or carry mode.",
+    "motion": "Use the specified hand and frame=\"base_at_obs\". actions is a list of 1 to 4 absolute TCP targets. Each contains only xyz_m[3], unit quat_wxyz[4], integer grip (0 open, 1 closed) and duration_s from 0.2 to 5 in multiples of 0.02. Mean speed limits are 0.2 m/s and 0.9 rad/s. For a grip change, hold the previous target pose or the initial measured TCP of this packet for at least 1.7 seconds. The whole packet is checked. Execution ends after two segments or at the first grip change, whichever comes first. Only in operate mode.",
+    "posture": "mode is walk, carry or operate. A posture transition preserves grip. From either locomotion posture you can enter operate. An open hand permits walk and a closed hand permits carry.",
+    "turn": "frame=\"base_at_obs\", nonzero yaw_rad, positive left, negative right, magnitude at most pi/2. Only in walk or carry mode."
+  },
+  "base_at_obs": "Horizontal base at observation time, yaw only",
+  "hand": "left",
+  "image_wh": [
+    640,
+    480
+  ],
+  "joints": [
+    "b_left_hip_pitch_joint",
+    "b_left_hip_roll_joint",
+    "b_left_hip_yaw_joint",
+    "b_left_knee_joint",
+    "b_left_ankle_pitch_joint",
+    "b_left_ankle_roll_joint",
+    "b_right_hip_pitch_joint",
+    "b_right_hip_roll_joint",
+    "b_right_hip_yaw_joint",
+    "b_right_knee_joint",
+    "b_right_ankle_pitch_joint",
+    "b_right_ankle_roll_joint",
+    "b_waist_yaw_joint",
+    "b_waist_pitch_joint",
+    "b_left_shoulder_pitch_joint",
+    "b_left_shoulder_roll_joint",
+    "b_left_shoulder_yaw_joint",
+    "b_left_arm_pitch_joint",
+    "b_left_arm_yaw_joint",
+    "b_left_hand_pitch_joint",
+    "b_left_hand_roll_joint",
+    "b_right_shoulder_pitch_joint",
+    "b_right_shoulder_roll_joint",
+    "b_right_shoulder_yaw_joint",
+    "b_right_arm_pitch_joint",
+    "b_right_arm_yaw_joint",
+    "b_right_hand_pitch_joint",
+    "b_right_hand_roll_joint",
+    "b_left_thumb_metacarpal_joint",
+    "b_left_thumb_proximal_joint",
+    "b_left_index_proximal_joint",
+    "b_left_middle_proximal_joint",
+    "b_left_ring_proximal_joint",
+    "b_left_pinky_proximal_joint",
+    "b_right_thumb_metacarpal_joint",
+    "b_right_thumb_proximal_joint",
+    "b_right_index_proximal_joint",
+    "b_right_middle_proximal_joint",
+    "b_right_ring_proximal_joint",
+    "b_right_pinky_proximal_joint"
+  ],
+  "tcp": "Fixed point on the wrist between the thumb and middle finger when the hand is open",
+  "tool": "five_finger",
+  "workspace_min_max_m": [
+    [
+      0.08,
+      -0.15,
+      -0.05
+    ],
+    [
+      0.7,
+      0.58,
+      0.48
+    ]
+  ]
+}

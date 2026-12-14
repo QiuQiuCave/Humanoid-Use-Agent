@@ -1,0 +1,4 @@
+include CITATION.cff README_zh.md
+recursive-include docs *.md *.svg *.webp
+recursive-include examples/S6-D-T6 *.json
+recursive-include tests *.py

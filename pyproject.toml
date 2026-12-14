@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "humanoid-use-agent"
+version = "0.1.0"
+description = "Humanoid-Use Agent (HUA) with a numerical body interface and G1 simulation"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "QiuQiuCave", email = "176880060+QiuQiuCave@users.noreply.github.com" }]
+license = "Apache-2.0 AND BSD-3-Clause"
+license-files = ["LICENSE", "NOTICE.md", "g1_description/LICENSE.unitree_ros"]
+dependencies = []
+keywords = ["robotics", "humanoid", "multimodal", "simulation"]
+
+[project.urls]
+Repository = "https://github.com/QiuQiuCave/Humanoid-Use-Agent"
+Documentation = "https://github.com/QiuQiuCave/Humanoid-Use-Agent/tree/main/docs"
+
+[project.optional-dependencies]
+g1 = ["numpy==1.26.4", "mujoco==3.3.7", "onnxruntime==1.29.0"]
+
+[tool.setuptools]
+packages = [
+    "hua",
+    "hua.profiles",
+    "hua.g1",
+    "hua.g1.resources.g1_description",
+    "hua.g1.resources.policy.hua_loco.stable1000",
+]
+include-package-data = false
+
+[tool.setuptools.package-dir]
+"hua.g1.resources.g1_description" = "g1_description"
+"hua.g1.resources.policy.hua_loco.stable1000" = "policy/hua_loco/stable1000"
+
+[tool.setuptools.package-data]
+"hua.g1.resources.g1_description" = ["*.urdf", "LICENSE.unitree_ros", "meshes/*.STL", "meshes/*.stl"]
+"hua.g1.resources.policy.hua_loco.stable1000" = ["actor.onnx", "config.json", "parity.npz"]
+hua = ["viewer.html"]
+"hua.profiles" = ["*.json"]
+"hua.g1" = ["g1m04en.json"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "C4"]

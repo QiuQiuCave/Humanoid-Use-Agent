@@ -1,0 +1,35 @@
+# Machine-local review material and private simulation artifacts
+.local-review/
+.env*
+.venv*/
+*.key
+*.pem
+*.onnx
+*.pt
+*.npz
+*.pkl
+*.stl
+*.STL
+*.mp4
+*.png
+*.zip
+output/
+runs/
+*.log
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+
+# Generated standalone viewer
+/replay.html
+
+# Only the G1 model referenced by the verified rollout is distributed.
+!/g1_description/meshes/*.stl
+!/g1_description/meshes/*.STL
+!/policy/hua_loco/stable1000/actor.onnx
+!/policy/hua_loco/stable1000/parity.npz

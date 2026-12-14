@@ -1,0 +1,107 @@
+"""Build one self-contained HTML file from the paired example traces."""
+
+import argparse
+import base64
+import json
+from pathlib import Path
+
+from .action import canonical
+from .agent import profile
+from .prompt import SUFFIX, SYSTEM
+from .replay import verify
+
+
+def _uri(path, mime):
+    return "data:" + mime + ";base64," + base64.b64encode(path.read_bytes()).decode("ascii")
+
+
+def render(directory: Path, media: Path | None = None) -> str:
+    """Audit before rendering. Do not include files unreferenced by the two records."""
+    inputs = {name: directory / (name + ".json") for name in ("g1", "r2v2")}
+    return _page(inputs, media)
+
+
+def render_simulation(folder: Path) -> str:
+    """Use the episode's two rendered videos and the independently replayed score."""
+    from .g1.runtime import verify_episode
+
+    score = verify_episode(folder)
+    return _page(
+        {"g1": folder / "public/trace.json"},
+        folder / "public/media",
+        movie_paths={"video": folder / "replay.mp4", "hand": folder / "hand.mp4"},
+        score=score,
+    )
+
+
+def _page(inputs, media, *, movie_paths=None, score=None):
+    traces = {}
+    images = {}
+    videos = {}
+    for name, path in inputs.items():
+        data = json.loads(path.read_bytes())
+        if data["body"] != name:
+            raise ValueError("body mismatch")
+        verify(data, media)
+        body = profile(name)
+        for t in data["turns"]:
+            t["prompt"] = (
+                SYSTEM + SUFFIX + canonical({**t["input"], "body": body, "task": data["task"]})
+            )
+            if media:
+                for digest in t["rgb_sha256"]:
+                    if digest not in images:
+                        images[digest] = _uri(media / (digest + ".png"), "image/png")
+        if media:
+            videos[name] = {
+                view: _uri(
+                    movie_paths[view] if movie_paths else media / f"{name}-{view}.mp4", "video/mp4"
+                )
+                for view in ("video", "hand")
+            }
+        traces[name] = {
+            "task": data["task"],
+            "turns": [
+                {
+                    k: row[k]
+                    for k in (
+                        "at_ms",
+                        "prompt",
+                        "prompt_sha256",
+                        "reply",
+                        "reply_sha256",
+                        "result",
+                        "error",
+                        "rgb_sha256",
+                    )
+                }
+                for row in data["turns"]
+            ],
+        }
+    if len({d["task"] for d in traces.values()}) != 1:
+        raise ValueError("paired traces must share an instruction")
+    bundle = json.dumps(
+        {"traces": traces, "images": images, "videos": videos, "score": score},
+        ensure_ascii=False,
+        allow_nan=False,
+        separators=(",", ":"),
+    ).replace("<", r"\u003c")
+    template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
+    return template.replace("__TRACE_DATA__", bundle)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path, help="directory containing g1.json and r2v2.json")
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--media", type=Path, help="local PNG and MP4 bundle")
+    args = parser.parse_args()
+    if args.output.suffix.lower() != ".html":
+        parser.error("output must be an .html file")
+    page = render(args.directory, args.media)
+    args.output.write_text(page, encoding="utf-8")
+    print(f"Saved {args.output} ({len(page.encode()):,} bytes)")
+
+
+if __name__ == "__main__":
+    main()

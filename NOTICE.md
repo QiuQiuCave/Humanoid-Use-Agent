@@ -1,0 +1,17 @@
+# Humanoid-Use Agent (HUA)
+
+Copyright 2026 QiuQiuCave
+
+HUA's original software, documentation, Stable-1000 export and project-authored examples are available under the [Apache License, Version 2.0](LICENSE). The accompanying Unitree files retain their own license.
+
+## Robot description
+
+The Mode 15 Dex1-1 URDF and 37 referenced meshes under `g1_description/` come from [Unitree Robotics, unitree_ros at 42af0795](https://github.com/unitreerobotics/unitree_ros/tree/42af0795621533717003885bdcbe1c88266a1ce4/robots/g1_description). The [BSD 3-Clause copyright notice, conditions and disclaimer](g1_description/LICENSE.unitree_ros) accompany these files. HUA adds actuator, camera, finger-pad and scene definitions at runtime.
+
+## Software and data
+
+The development project evolved from QiuQiuCave/Postman_Deploy at revision `542a3272b503363484ca0891ac32dd0f819fab1f`. Earlier Postman documentation credits `ccrpRepo/RoboMimic_Deploy` for the original deployment framework.
+
+The [Stable-1000 export](docs/g1-assets.md) contains an ONNX actor, controller configuration and numerical parity data. MuJoCo, NumPy, ONNX Runtime and FFmpeg are external dependencies.
+
+The G1 example contains eleven recorded decisions and hashes of the original physics streams. The laboratory examples are two selected HUA-Bench decision traces. Names of third-party products and projects identify the configurations used in research.

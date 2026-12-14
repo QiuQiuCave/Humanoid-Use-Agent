@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src data:">
+<title>Humanoid-Use Agent · Decision replay</title>
+<style>
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:#f4f5f2;color:#172d31;font:15px/1.5 system-ui,sans-serif;--accent:#006d61;--line:#d8e0dd}
+main{max-width:1340px;margin:auto;padding:0 4% 36px}
+nav,header,.line,.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav{padding:20px 0;border-bottom:1px solid var(--line)}
+b.logo{font-size:22px;letter-spacing:-1px} b.logo span{font-size:14px;letter-spacing:0;font-weight:500;margin-left:9px}
+.tag,small,h2{font:600 11px/1.5 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.2px;color:#4f6967}
+.tag{color:var(--accent)}header{padding:26px 0}h1{max-width:750px;font-size:clamp(21px,2.25vw,30px);line-height:1.26;letter-spacing:-.75px;margin:5px 0 0;font-weight:600}
+button{cursor:pointer;border:1px solid var(--line);padding:8px 14px;border-radius:7px;color:#284642;background:#fff;font:600 14px system-ui}
+button:hover:not(:disabled){border-color:var(--accent)}button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+button:focus-visible,summary:focus-visible{outline:3px solid #4fb1da;outline-offset:2px}
+#switch button{min-width:104px;text-align:left;padding:10px 14px}button span{font-size:11px;display:block;font-weight:400}
+.grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+.panel{min-width:0;border-radius:14px;background:white;border:1px solid var(--line);padding:18px}
+.toolbar{margin-bottom:14px}.toolbar button{font-size:12px;padding:6px 10px}
+video{width:100%;aspect-ratio:16/9;display:block;background:#101918;border-radius:8px}
+#strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:9px}
+#strip button{padding:0;border:0;text-align:left;font-size:12px;font-weight:500}
+#strip img,dialog img{width:100%;display:block;border-radius:6px;margin-bottom:4px}
+dialog{width:min(92vw,800px);border:0;padding:12px;border-radius:12px}dialog::backdrop{background:#0f201fbb}
+h2{margin:16px 0 6px}p{margin:0 0 10px}#step{font-weight:600;font-size:18px}
+#steps{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0}
+#steps button{padding:6px 2px;flex:1;min-width:33px;font:600 12px ui-monospace,monospace}
+#steps .reject,#receipt.reject{background:#fff2dc;color:#95490c;border-color:#f6d3a4}
+#steps button[aria-pressed=true]{outline:2px solid #203f43;outline-offset:0}
+#receipt{border:1px solid #c4e7df;padding:10px 12px;font-size:14px;border-radius:8px;background:#ecf9f5;color:#155d51;margin-top:12px}
+pre{margin:6px 0;overflow:auto;max-height:270px;background:#f2f5f4;padding:12px;border-radius:8px;font:12px/1.48 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#204342}
+#action{max-height:225px}details{border-top:1px solid var(--line);padding:9px 0;margin-top:9px}summary{cursor:pointer;font-size:14px;font-weight:500}
+#note,footer,.sub{font-size:13px;color:#526865;margin-top:12px}footer{padding-top:16px}
+#hashes{font-size:11px}.textonly .grid{grid-template-columns:1fr}.textonly #action{max-height:none}
+@media(max-width:880px){.grid{grid-template-columns:1fr}header{padding:17px 0}.panel{padding:13px}main{padding:0 3% 25px}}
+</style></head>
+<body><main>
+<nav><b class="logo">HUA<span>Humanoid-Use Agent</span></b><span class="tag">Research preview &nbsp; / &nbsp; Decision replay</span></nav>
+<header><div><small id="eyebrow">Same instruction · two bodies</small><h1 id="task"></h1></div>
+<div id="switch"><button id="g1">G1<span></span></button> <button id="r2v2">R2V2<span></span></button></div></header>
+<section hidden id="score" class="panel" style="margin-bottom:15px">
+<div class="line"><strong id="verdict"></strong><span id="metrics"></span></div>
+<details><summary>Independent physical checks</summary><pre id="checks"></pre></details>
+</section>
+<div class="grid">
+<section class="panel" id="media">
+<div class="toolbar"><small>Simulation video</small><div><button id="video">Full view</button> <button id="hand">Hand detail</button></div></div>
+<video id="film" controls muted playsinline preload="metadata"></video>
+<h2>RGB at the selected decision · click to enlarge</h2>
+<div id="strip"></div>
+<p id="note">The video runs on the simulation clock. If a proposal is rejected before motion, the next decision uses the same images and timestamp. Select either round to inspect its response.</p>
+</section>
+<section class="panel">
+<div class="line"><div id="step"></div><div><button id="prev" aria-label="Previous decision">←</button> <button id="next" aria-label="Next decision">→</button></div></div>
+<div id="steps"></div><div class="sub" id="stats"></div>
+<div id="receipt" role="status"></div>
+<h2>Model observation</h2><p id="evidence"></p>
+<h2>Model progress</h2><p id="progress"></p>
+<h2>Proposed action</h2><pre id="action"></pre>
+<details><summary>Full prompt and numerical input</summary><pre id="prompt"></pre></details>
+<details><summary>Original model reply</summary><pre id="reply"></pre></details>
+<details><summary>SHA-256 digests</summary><pre id="hashes"></pre></details>
+</section></div>
+<footer id="foot"></footer>
+</main>
+<dialog id="zoom"><img alt="Selected camera frame" id="large"><button id="close">Close</button></dialog>
+<script type="application/json" id="records">__TRACE_DATA__</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const {traces, images, videos, score} = JSON.parse($("records").textContent);
+$("records").remove();
+const media = Boolean(videos.g1), film = $("film"), cams = ["Head", "Left wrist", "Fixed side"];
+let body, rows, index, view = "video";
+$("media").hidden = !media;
+document.body.classList.toggle("textonly", !media);
+$("task").textContent = traces.g1.task;
+$("foot").textContent = (media ? "Verified prompt, reply and RGB digests. Videos are for visual review." :
+    "Text replay · prompt and reply digests verified. RGB images and videos are not bundled.") +
+    " An accepted command or a finish request does not establish physical success. Each body is shown in one recorded episode.";
+if(score){
+  $("eyebrow").textContent = "G1 · Stable-1000 · Dex1-1";
+  $("r2v2").hidden = true;
+  $("score").hidden=false;
+  $("verdict").textContent = score.diagnostics_only || score.evaluated_goal !== traces.g1.task
+    ? "Top shelf diagnostics · custom task unscored"
+    : (score.placement_complete ? "Top shelf reached" : "Top shelf criteria unmet") +
+      "  ·  " + Object.values(score.checks).filter(Boolean).length + " / " + Object.keys(score.checks).length + " checks";
+  $("metrics").textContent = (score.steps/1000).toFixed(2)+" s   ·   "+score.travel_m.toFixed(3)+" m carried   ·   "+
+    score.turn_deg.toFixed(1)+"° turned   ·   "+score.drift_mm.toFixed(2)+" mm drift";
+  $("checks").textContent=JSON.stringify(score,null,2);
+  $("foot").textContent="Physics verified by independent torque replay. RGB and message digests verified.";
+}
+function response(t) {
+  if (t.result==="rejected" && t.error==="format") return {action:{type:"invalid"},evidence:"Malformed response",progress:"See the original reply."};
+  return JSON.parse(t.reply);
+}
+function pressed(id, value){ $(id).setAttribute("aria-pressed", String(value)); }
+function message(t){
+  if(t.result === "rejected") return "Rejected before motion · " + t.error + ". No new frame.";
+  if(t.result === "finish") return "Model requested completion. Physical evaluation is separate.";
+  if(t.result === "abort") return "Model stopped the episode.";
+  return "Command accepted. Inspect the following observation for its effect.";
+}
+function show(n, seek){
+  index = n;
+  const t = rows[n], obj = response(t);
+  $("step").textContent = "Round " + (n+1) + " / " + rows.length + "  ·  " + (t.at_ms/1000).toFixed(2) + " s";
+  $("prev").disabled = n === 0;
+  $("next").disabled = n === rows.length-1;
+  rows.forEach((_,i) => pressed("r"+i,i === n));
+  $("receipt").textContent = message(t);
+  $("receipt").className = t.result === "rejected" ? "reject" : "";
+  for(const k of ["evidence","progress"]) $(k).textContent = obj[k];
+  $("action").textContent = JSON.stringify(obj.action,null,2);
+  $("prompt").textContent = t.prompt;
+  $("reply").textContent = t.reply;
+  $("hashes").textContent = ["Prompt  "+t.prompt_sha256, "Reply   "+t.reply_sha256,
+    ...t.rgb_sha256.map((h,i) => cams[i] + "  " + h)].join("\n");
+  if(!media) return;
+  t.rgb_sha256.forEach((digest,i) => $("cam"+i).src = images[digest]);
+  if(seek){ film.pause(); film.currentTime = t.at_ms/1000; }
+}
+function angle(which, reset){
+  view = which;
+  pressed("video",view === "video"); pressed("hand",view === "hand");
+  if(!media) return;
+  const at = reset ? 0 : film.currentTime;
+  const playing = !reset && !film.paused;
+  film.pause();
+  film.src = videos[body][view];
+  film.currentTime = at;
+  if(playing) film.play().catch(() => {});
+}
+function selectBody(name){
+  body=name; rows=traces[name].turns;
+  for(const b of Object.keys(traces)) pressed(b,b === body);
+  $("steps").replaceChildren();
+  rows.forEach((t,i) => {
+    const b=document.createElement("button");
+    b.id="r"+i; b.textContent=String(i+1).padStart(2,"0");
+    b.title="R"+(i+1)+" · "+response(t).action.type+" · "+(t.error || t.result);
+    if(t.error) b.className="reject";
+    b.onclick=()=>show(i,true);
+    $("steps").append(b);
+  });
+  $("stats").textContent=rows.filter(t=>t.result==="rejected").length+
+    " rejected before motion · amber rounds reuse the observation";
+  angle(view,true);
+  show(0,false);
+}
+for(const name of Object.keys(traces)){
+  $(name).querySelector("span").textContent=traces[name].turns.length+" decisions";
+  $(name).onclick=()=>selectBody(name);
+}
+cams.forEach((name,i)=>{
+  const b=document.createElement("button"), img=document.createElement("img");
+  img.id="cam"+i; img.alt=name;
+  b.append(img,name);
+  b.onclick=()=>{ $("large").src=img.src; $("zoom").showModal(); };
+  $("strip").append(b);
+});
+$("close").onclick=()=>$("zoom").close();
+$("prev").onclick=()=>show(index-1,true);
+$("next").onclick=()=>show(index+1,true);
+$("video").onclick=()=>angle("video",false);
+$("hand").onclick=()=>angle("hand",false);
+film.ontimeupdate=()=>{
+  if(film.paused || !rows) return;
+  let n=0;
+  while(n+1<rows.length && rows[n+1].at_ms <= film.currentTime*1000) n++;
+  if(index!==n) show(n,false);
+};
+selectBody("g1");
+</script></body></html>
