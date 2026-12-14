@@ -66,44 +66,65 @@ def render(folder: Path, output: Path, *, view: str = "follow") -> None:
     if output.suffix.lower() != ".mp4":
         raise ValueError("expected an .mp4 destination")
     scene = json.loads((folder / "scene.json").read_bytes())
-    model = room(scene["seed"])
+    kitchen_scene = scene.get("scene") == "kitchen"
+    if kitchen_scene:
+        from .kitchen import kitchen
+        from .kitchen_video import camera_path, closeup
+
+        model = kitchen(scene["seed"])
+    else:
+        model = room(scene["seed"])
     with np.load(folder / "physics.npz", allow_pickle=False) as archive:
         qpos = archive["qpos"]
     if qpos.ndim != 2 or qpos.shape[1] != model.nq or len(qpos) < 2:
         raise ValueError("incompatible G1 physics log")
     # Row zero is the initial pose. The last row marks the end of the final interval.
     poses = qpos[: -1 : 1000 // FPS]
-    if not np.isfinite(poses).all():
+    if not np.isfinite(qpos).all():
         raise ValueError("non-finite G1 pose")
     hand = view == "hand"
     data = mj.MjData(model)
-    path = _camera_path(model, data, poses, hand)
     camera = mj.MjvCamera()
     camera.type = mj.mjtCamera.mjCAMERA_FREE
-    camera.distance = 0.52 if hand else 2.64
-    camera.elevation = -18 if hand else -24
-    model.vis.global_.fovy = 39 if hand else 44
-    model.vis.global_.offwidth, model.vis.global_.offheight = WIDTH, HEIGHT
     options = mj.MjvOption()
-    options.geomgroup[3:] = 0
     options.sitegroup[:] = 0
+    if kitchen_scene:
+        width, height = 1280, 720
+        model.vis.quality.offsamples = 4
+        model.vis.quality.shadowsize = 2048
+        options.geomgroup[:] = [1, 1, 1, 0, 0, 1]
+        path = camera_path(model, qpos, FPS, scene["provider"] == "RecordedDecisions", hand)
+    else:
+        width, height = WIDTH, HEIGHT
+        options.geomgroup[3:] = 0
+        distance, elevation, fovy = (0.52, -18, 39) if hand else (2.64, -24, 44)
+        path = (
+            (p[:3], p[3], elevation, distance, fovy, False)
+            for p in _camera_path(model, data, poses, hand)
+        )
+    model.vis.global_.offwidth, model.vis.global_.offheight = width, height
 
     output.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=output.parent) as tmp:
         directory = Path(tmp)
-        header, overlay = _caption(scene["task"], directory)
-        height = HEIGHT - header
+        if kitchen_scene:
+            overlay = "eq=saturation=1.06:contrast=1.018"
+        else:
+            header, overlay = _caption(scene["task"], directory)
+            height -= header
         command = [
             "ffmpeg",
             "-nostdin",
             "-loglevel",
             "error",
+            "-filter_threads",
+            "1",
             "-f",
             "rawvideo",
             "-pix_fmt",
             "rgb24",
             "-s",
-            f"{WIDTH}x{height}",
+            f"{width}x{height}",
             "-framerate",
             str(FPS),
             "-i",
@@ -114,11 +135,13 @@ def render(folder: Path, output: Path, *, view: str = "follow") -> None:
             "-c:v",
             "libx264",
             "-threads",
-            "4",
+            "6" if kitchen_scene else "4",
             "-preset",
-            "veryfast",
+            "fast" if kitchen_scene else "veryfast",
             "-crf",
-            "17",
+            "21" if kitchen_scene else "17",
+            "-g",
+            "50" if kitchen_scene else "250",
             "-pix_fmt",
             "yuv420p",
             "-movflags",
@@ -126,20 +149,28 @@ def render(folder: Path, output: Path, *, view: str = "follow") -> None:
             "movie.mp4",
         ]
         with (
-            mj.Renderer(model, height=height, width=WIDTH) as renderer,
+            mj.Renderer(model, height=height, width=width, max_geom=4500) as renderer,
             subprocess.Popen(command, stdin=subprocess.PIPE, cwd=directory) as writer,
             writer.stdin as stream,
         ):
             for i, (pose, position) in enumerate(zip(poses, path, strict=True)):
                 data.time, data.qpos[:] = i / FPS, pose
-                mj.mj_kinematics(model, data)
-                mj.mj_comPos(model, data)
-                mj.mj_camlight(model, data)
-                camera.lookat[:] = position[:3]
-                camera.azimuth = position[3]
+                if kitchen_scene:
+                    mj.mj_fwdPosition(model, data)
+                else:
+                    mj.mj_kinematics(model, data)
+                    mj.mj_comPos(model, data)
+                    mj.mj_camlight(model, data)
+                center, azimuth, elevation, distance, fovy, focus = position
+                camera.lookat[:] = center
+                camera.azimuth, camera.elevation, camera.distance = azimuth, elevation, distance
+                model.vis.global_.fovy = fovy
                 renderer.update_scene(data, camera=camera, scene_option=options)
                 pixels = renderer.render()
-                pixels[:3, : round(WIDTH * (i + 1) / len(poses))] = [126, 241, 202]
+                if kitchen_scene and focus:
+                    pixels = closeup(renderer, pixels, distance)
+                if not kitchen_scene:
+                    pixels[:3, : round(width * (i + 1) / len(poses))] = [126, 241, 202]
                 stream.write(pixels.tobytes())
         if writer.returncode:
             raise RuntimeError(f"ffmpeg failed with exit code {writer.returncode}")

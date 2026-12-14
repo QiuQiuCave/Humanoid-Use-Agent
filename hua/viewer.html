@@ -91,6 +91,10 @@ if(score){
     ? "Top shelf diagnostics · custom task unscored"
     : (score.placement_complete ? "Top shelf reached" : "Top shelf criteria unmet") +
       "  ·  " + Object.values(score.checks).filter(Boolean).length + " / " + Object.keys(score.checks).length + " checks";
+  if(score.quality && !score.diagnostics_only){
+    $("verdict").textContent += "  ·  " + Object.values(score.quality).filter(Boolean).length +
+      " / " + Object.keys(score.quality).length + " quality checks";
+  }
   $("metrics").textContent = (score.steps/1000).toFixed(2)+" s   ·   "+score.travel_m.toFixed(3)+" m carried   ·   "+
     score.turn_deg.toFixed(1)+"° turned   ·   "+score.drift_mm.toFixed(2)+" mm drift";
   $("checks").textContent=JSON.stringify(score,null,2);

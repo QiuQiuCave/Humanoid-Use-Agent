@@ -19,7 +19,7 @@ Repository = "https://github.com/QiuQiuCave/Humanoid-Use-Agent"
 Documentation = "https://github.com/QiuQiuCave/Humanoid-Use-Agent/tree/main/docs"
 
 [project.optional-dependencies]
-g1 = ["numpy==1.26.4", "mujoco==3.3.7", "onnxruntime==1.29.0"]
+g1 = ["numpy==1.26.4", "mujoco==3.3.7", "onnxruntime==1.29.0", "pillow>=10"]
 
 [tool.setuptools]
 packages = [
@@ -40,7 +40,7 @@ include-package-data = false
 "hua.g1.resources.policy.hua_loco.stable1000" = ["actor.onnx", "config.json", "parity.npz"]
 hua = ["viewer.html"]
 "hua.profiles" = ["*.json"]
-"hua.g1" = ["g1m04en.json"]
+"hua.g1" = ["g1m04en.json", "s1_a_t5.json", "kitchen/scene.xml", "kitchen/*.png"]
 
 [tool.ruff]
 line-length = 100

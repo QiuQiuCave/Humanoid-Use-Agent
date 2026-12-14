@@ -2,6 +2,11 @@
 
 from collections import deque
 
+try:
+    import numpy as np
+except ImportError:
+    np = None  # The standalone protocol and trace viewer also run without NumPy.
+
 from .action import PUBLIC_ERRORS, REJECTION_HISTORY, Rejected, number, require, vector
 
 
@@ -71,9 +76,15 @@ class Memory:
             )
 
     def advance(self, transform, version):
+        # Match the simulator's matrix multiplication so serialized landmark
+        # coordinates in fresh model requests follow the original recordings.
+        if np is not None:
+            matrix = np.asarray(transform)
         for key, point in list(self.landmarks.items()):
             if version - point["observed_at"] > 6:
                 del self.landmarks[key]
+            elif np is not None:
+                point["xyz_m"] = (matrix[:3, :3] @ point["xyz_m"] + matrix[:3, 3]).tolist()
             else:
                 xyz = point["xyz_m"]
                 point["xyz_m"] = [

@@ -25,11 +25,15 @@ python3 -c 'from hua.g1.assets import verify_assets; print(verify_assets())'
 
 The command prints the resolved directory after checking the SHA-256 digests. Preserve filename case, including both `.STL` and `.stl` suffixes. Preserve the original URDF line endings. The digest includes every byte. A missing or modified file stops initialization.
 
+## Kitchen scene
+
+The single S1-A-T5 kitchen is bundled in `hua/g1/kitchen/` with its MJCF and seven procedural textures. It uses the same checked Unitree meshes. The scene files stay in the Python package even when `HUA_G1_ASSETS` redirects the robot and policy directories. The kitchen starts at seed 1401.
+
 ## Robot description
 
 The physical description comes from [Unitree Robotics, unitree_ros at 42af0795](https://github.com/unitreerobotics/unitree_ros/tree/42af0795621533717003885bdcbe1c88266a1ce4/robots/g1_description). Use the [Mode 15 URDF](https://raw.githubusercontent.com/unitreerobotics/unitree_ros/42af0795621533717003885bdcbe1c88266a1ce4/robots/g1_description/g1_29dof_mode_15_with_dex1_1.urdf) and its referenced mesh files from that revision. Keep the upstream [BSD 3-Clause license and copyright notice](https://raw.githubusercontent.com/unitreerobotics/unitree_ros/42af0795621533717003885bdcbe1c88266a1ce4/LICENSE) with redistributed Unitree files.
 
-The unmodified URDF compiles to 33 joints in MuJoCo 3.3.7. HUA adds finger pads, coupled jaw motion, cameras, actuators and the floating base at runtime.
+The unmodified URDF compiles to 33 joints in MuJoCo 3.3.7. The kitchen MJCF includes the G1 body, finger pads, coupled jaw motion, cameras, actuators and the floating base. The original shelf scene builds these at runtime.
 
 ## Locomotion
 

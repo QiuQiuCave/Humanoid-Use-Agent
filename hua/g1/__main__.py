@@ -1,4 +1,4 @@
-"""One explicitly selected provider or the offline G1M04EN demonstration."""
+"""Reproduce the kitchen demo or connect a model to the same G1 simulation."""
 
 import argparse
 import importlib
@@ -19,16 +19,22 @@ def factory(path):
 def main():
     parser = argparse.ArgumentParser(prog="python -m hua.g1")
     sub = parser.add_subparsers(dest="mode", required=True)
-    sub.add_parser("check", help="verify model, mesh and checkpoint hashes")
-    demo = sub.add_parser("demo", help="simulate G1M04EN using archived model replies")
+    sub.add_parser("check", help="check the G1 assets, checkpoint and kitchen")
+    demo = sub.add_parser("demo", help="run offline with archived model decisions")
     live = sub.add_parser("run", help="run a user-selected provider in the same room")
     for cmd in (demo, live):
+        cmd.add_argument(
+            "--scene",
+            choices=("kitchen", "shelf"),
+            default="kitchen",
+            help="S1-A-T5 kitchen (default) or original G1M04EN shelf",
+        )
         cmd.add_argument("--output", type=Path, required=True, help="new episode directory")
         cmd.add_argument("--video", action="store_true", help="also render replay.mp4")
     live.add_argument("--provider", required=True, help="Python module:factory")
     live.add_argument("--limit", type=int, required=True, help="maximum calls to respond()")
-    live.add_argument("--task", required=True)
-    live.add_argument("--seed", type=int, default=1659343387)
+    live.add_argument("--task", help="override the original English instruction")
+    live.add_argument("--seed", type=int, help="scene seed (kitchen is fixed at 1401)")
     check = sub.add_parser("verify", help="repeat protocol and torque checks for a saved run")
     check.add_argument("folder", type=Path)
     film = sub.add_parser("video", help="render a saved run with FFmpeg")
@@ -44,7 +50,10 @@ def main():
     try:
         verify_assets()
         if args.mode == "check":
-            print("Stable-1000 and G1 assets verified")
+            from .kitchen import kitchen
+
+            kitchen()  # Verify packaged textures, mesh paths and MJCF compilation before a run.
+            print("Stable-1000 and G1 assets verified. S1-A-T5 kitchen compiled.")
             return
         if args.mode == "video":
             from .video import render
@@ -69,11 +78,12 @@ def main():
         from .runtime import simulate
 
         if args.mode == "demo":
-            result = replay_demo(args.output)
+            result = replay_demo(args.output, scene=args.scene)
         else:
             result = simulate(
                 factory(args.provider),
                 args.output,
+                scene=args.scene,
                 task=args.task,
                 limit=args.limit,
                 seed=args.seed,
@@ -83,6 +93,7 @@ def main():
             from .video import render
 
             render(args.output, args.output / "replay.mp4")
+            print(f"Saved {args.output / 'replay.mp4'}")
     except (OSError, ValueError, ModuleNotFoundError) as exc:
         parser.error(str(exc))
 

@@ -1,4 +1,5 @@
 include CITATION.cff README_zh.md
+include hua/g1/kitchen/scene.xml hua/g1/kitchen/*.png
 recursive-include docs *.md *.svg *.webp
 recursive-include examples/S6-D-T6 *.json
 recursive-include tests *.py

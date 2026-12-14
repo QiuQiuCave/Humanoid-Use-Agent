@@ -24,7 +24,7 @@
 
 [![从左到右，G1 把红罐放到料理台、把红罐放到上层架、把红罐送到料理台后再回来把纸盒放上架。](docs/media/kitchen.webp)](https://qiuqiucave.github.io/Humanoid-Use-Agent/?lang=zh#demos)
 
-*从左到右依次为红罐送到料理台、红罐放上层架、红罐送到料理台后再把纸盒放上架。三场同步节选，2 倍速播放。*
+*从左到右依次为红罐送到料理台、[红罐放上层架](#运行-g1)、红罐送到料理台后再把纸盒放上架。三场同步节选，2 倍速播放。*
 
 ## 从厨房到仓储间，再到实验室
 
@@ -34,9 +34,11 @@
 
 ## 运行 G1
 
-仓库自带一套独立的 **G1 饮料上架演示**。机器人从桌上拿起饮料，转身，走到货架前，放稳后松手。MuJoCo 从初态开始，根据保存的 11 轮模型决策重新计算运动和接触。机体文件和 Stable-1000 权重已包含在仓库中，无需模型账号。
+> Take the beverage can from the dining table and put it on the upper shelf of the pantry rack.
 
-在支持 EGL 的 Linux 环境下，使用 Python 3.12，从仓库根目录运行以下命令。
+**复现上方厨房三段视频中间的那一场。** 默认演示 S1-A-T5 从原始起点出发，G1 走到餐桌前，夹起饮料罐，转身走到储物架前，放上层后撤手。MuJoCo 根据保存的 25 轮决策重新仿真。仓库自带厨房场景、G1 和 Stable-1000 权重，无需模型账号。
+
+在支持 EGL、安装了 Python 3.12 和 FFmpeg 的 Linux 环境中，从仓库根目录运行以下命令。
 
 ```sh
 python3.12 -m venv .venv
@@ -44,11 +46,17 @@ python3.12 -m venv .venv
 python -m pip install '.[g1]'
 export MUJOCO_GL=egl
 python -m hua.g1 check
-python -m hua.g1 demo --output runs/g1
-python -m hua.g1 verify runs/g1
+python -m hua.g1 demo --output runs/kitchen --video
+python -m hua.g1 verify runs/kitchen
 ```
 
-[查看示例并渲染视频](docs/g1.md) · [接入自己的模型，给 G1 下达新指令](docs/g1.md#drive-the-same-body-with-a-new-provider)
+打开 `runs/kitchen/replay.mp4` 观看 82.5 秒完整演示。更多用法见[运行指南](docs/g1.md)。
+
+**接入自己的模型。** 按[模型接入指南](docs/g1.md#drive-the-same-body-with-a-new-provider) 设置 `HUA_CHAT_URL`、`HUA_CHAT_MODEL` 和可选的 `HUA_CHAT_KEY`。下方命令会重置厨房、机器人和记忆，由你的模型从第一帧开始自主决策。
+
+```sh
+python -m hua.g1 run --provider hua.chat:Chat --limit 40 --output runs/my-model --video
+```
 
 ## System 2 → System 0
 

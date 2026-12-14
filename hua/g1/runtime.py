@@ -3,6 +3,8 @@
 import json
 import platform
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from importlib.metadata import version
 from pathlib import Path
 
@@ -12,13 +14,37 @@ from ..action import Rejected, canonical
 from ..agent import Provider, Request, run
 from ..prompt import SYSTEM
 from ..replay import digest
+from . import evaluate, kitchen_eval
 from .assets import POLICY_REL, verify_assets
-from .evaluate import TASK, audit
+from .kitchen import SEED as KITCHEN_SEED
+from .kitchen import kitchen
 from .rgb import png
 from .room import room
 from .squat import open_squat
 
-SEED = 1659343387
+
+@dataclass(frozen=True)
+class Scenario:
+    build: Callable
+    audit: Callable
+    task: str
+    seed: int
+    finish_ticks: int
+    recording: str
+
+
+SCENARIOS = {
+    "kitchen": Scenario(
+        kitchen, kitchen_eval.audit, kitchen_eval.TASK, KITCHEN_SEED, 25, "s1_a_t5.json"
+    ),
+    "shelf": Scenario(room, evaluate.audit, evaluate.TASK, 1659343387, 50, "g1m04en.json"),
+}
+
+
+def _scenario(name):
+    if name not in SCENARIOS:
+        raise ValueError(f"unknown G1 scene: {name}")
+    return SCENARIOS[name]
 
 
 def save(path, value):
@@ -126,16 +152,26 @@ class Recording:
 
 
 def simulate(
-    provider: Provider, output: Path, *, task: str = TASK, seed: int = SEED, limit: int = 35
+    provider: Provider,
+    output: Path,
+    *,
+    scene: str = "kitchen",
+    task: str | None = None,
+    seed: int | None = None,
+    limit: int = 40,
 ):
-    """Run once. The physical evaluator scores the top-shelf task only."""
+    """Start a fresh episode. The live path never loads demonstration replies."""
+    scenario = _scenario(scene)
+    task = scenario.task if task is None else task
+    seed = scenario.seed if seed is None else seed
     if type(limit) is not int or limit < 1 or not isinstance(task, str) or not task.strip():
         raise ValueError("expected a positive limit and an instruction")
     policy = verify_assets() / POLICY_REL
-    model = room(seed)
+    model = scenario.build(seed)
     output = Path(output)
     output.mkdir(parents=True, exist_ok=False)
-    scene = {
+    metadata = {
+        "scene": scene,
         "seed": seed,
         "task": task,
         "limit": limit,
@@ -151,7 +187,7 @@ def simulate(
             for p in sorted(folder.glob("*.py"))
         },
     }
-    save(output / "scene.json", scene)
+    save(output / "scene.json", metadata)
     with open_squat(model, policy, predictive_forward=True) as session:
         sim = Simulation(session)
         recorder = Recording(output, provider, sim, task, limit)
@@ -162,7 +198,7 @@ def simulate(
                 sim, recorder, body="g1", task=task, limit=limit, on_decision=recorder.receipt
             )
             if reason == "finish":
-                sim.hold(50)
+                sim.hold(scenario.finish_ticks)
             outcome = reason
         finally:
             sim.save_physics(output / "physics.npz")
@@ -177,8 +213,8 @@ def simulate(
             }
             save(output / "summary.json", summary)
             if sim.torques:
-                audit(output, outcome)
-    if task == TASK:
+                scenario.audit(output, outcome)
+    if task == scenario.task:
         report = json.loads((output / "verification.json").read_bytes())
         summary.update(
             placement_complete=report["placement_complete"],
@@ -190,7 +226,7 @@ def simulate(
 
 
 class RecordedDecisions:
-    """Replay the 11 original proposals. No object pose, control trace or online model."""
+    """Replay original proposals. No object pose, control trace or online model."""
 
     def __init__(self, replies):
         self.responses = iter(replies)
@@ -202,15 +238,15 @@ class RecordedDecisions:
             raise ValueError("recorded decisions exhausted without a terminal action") from None
 
 
-def _reference():
-    return json.loads(Path(__file__).with_name("g1m04en.json").read_bytes())
+def _reference(scenario):
+    return json.loads(Path(__file__).with_name(scenario.recording).read_bytes())
 
 
 def _compare_streams(folder, reference):
     expected = reference["physics_sha256"]
     names = {"qpos", "ctrl", "history", "raw", "commands", "targets"}
     if set(expected) != names:
-        raise ValueError("incomplete G1M04EN reference")
+        raise ValueError("incomplete demo reference")
     with np.load(folder / "physics.npz", allow_pickle=False) as data:
         if set(data.files) != names:
             raise ValueError("incomplete demo physics streams")
@@ -218,12 +254,17 @@ def _compare_streams(folder, reference):
     return hashes, {k: hashes[k] == v for k, v in expected.items()}
 
 
-def demo(output):
+def demo(output, *, scene="kitchen"):
+    """Re-execute archived decisions through the same agent and physics as a new model."""
     output = Path(output)
-    reference = _reference()
+    scenario = _scenario(scene)
+    reference = _reference(scenario)
+    if reference["task"] != scenario.task or reference["seed"] != scenario.seed:
+        raise ValueError("demo and scene configuration differ")
     result = simulate(
         RecordedDecisions(reference["replies"]),
         output,
+        scene=scene,
         task=reference["task"],
         seed=reference["seed"],
         limit=reference["limit"],
@@ -237,12 +278,12 @@ def demo(output):
 
 
 def _verify_demo(folder, scene, log):
-    reference = _reference()
+    reference = _reference(_scenario(scene.get("scene", "shelf")))
     if (
         any(scene.get(key) != reference[key] for key in ("task", "seed", "limit"))
         or [row.get("reply") for row in log["turns"]] != reference["replies"]
     ):
-        raise ValueError("G1M04EN inputs differ from the packaged demonstration")
+        raise ValueError("episode inputs differ from the packaged demonstration")
     hashes, matches = _compare_streams(folder, reference)
     summary = json.loads((folder / "summary.json").read_bytes())
     # The original replay format omitted local hashes and matched the reference.
@@ -262,6 +303,8 @@ def verify_episode(folder: Path):
     folder = Path(folder)
     public = folder / "public"
     scene = json.loads((folder / "scene.json").read_bytes())
+    # Episodes before the kitchen release used the single-can shelf without a scene key.
+    scenario = _scenario(scene.get("scene", "shelf"))
     outcome = (folder / "outcome.txt").read_text().strip()
     if outcome == "interrupted":
         raise ValueError(
@@ -302,7 +345,7 @@ def verify_episode(folder: Path):
         if row["result"] != "accepted" and row["end_ms"] != at:
             raise ValueError("unexpected movement")
         at = row["end_ms"]
-    report = audit(folder, outcome, compare=True)
-    if report["steps"] != at + 1000 * (outcome == "finish"):
+    report = scenario.audit(folder, outcome, compare=True)
+    if report["steps"] != at + 20 * scenario.finish_ticks * (outcome == "finish"):
         raise ValueError("physics duration mismatch")
     return report

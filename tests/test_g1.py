@@ -73,7 +73,7 @@ class PhysicsTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp) / "demo"
-            result = demo(folder)
+            result = demo(folder, scene="shelf")
             self.assertEqual((result["requests"], result["rejected"]), (11, 0))
             self.assertTrue(result["matches_recording"])
             score = verify_episode(folder)
@@ -81,7 +81,7 @@ class PhysicsTests(unittest.TestCase):
             self.assertEqual(score["steps"], 29440)
             self.assertEqual([k for k, v in score["checks"].items() if not v], ["tucked"])
             with self.assertRaises(FileExistsError):
-                demo(folder)
+                demo(folder, scene="shelf")
 
             # Only alter this test's disposable recording. Reject drift before torque replay.
             for file, change, reason in (
@@ -139,7 +139,7 @@ class PhysicsTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp) / "check"
-            result = simulate(Local(), folder, limit=5)
+            result = simulate(Local(), folder, scene="shelf", limit=5)
             self.assertEqual(result["outcome"], "finish")
             self.assertEqual(result["rejected"], 1)
             self.assertEqual(public[2][0]["error"], "wrong_mode")
@@ -187,7 +187,7 @@ class PhysicsTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             folder = Path(tmp) / "observe"
-            summary = simulate(Finish(), folder, task="Look at the table.", limit=1)
+            summary = simulate(Finish(), folder, scene="shelf", task="Look at the table.", limit=1)
             self.assertNotIn("placement_complete", summary)
             report = verify_episode(folder)
             self.assertTrue(report["diagnostics_only"])

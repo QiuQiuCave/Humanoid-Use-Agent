@@ -14,4 +14,6 @@ The development project evolved from QiuQiuCave/Postman_Deploy at revision `542a
 
 The [Stable-1000 export](docs/g1-assets.md) contains an ONNX actor, controller configuration and numerical parity data. MuJoCo, NumPy, ONNX Runtime and FFmpeg are external dependencies.
 
-The G1 example contains eleven recorded decisions and hashes of the original physics streams. The laboratory examples are two selected HUA-Bench decision traces. Names of third-party products and projects identify the configurations used in research.
+The kitchen demo includes HUA's S1-A-T5 room and seven project-generated textures. The robot portion of its MJCF adapts the Unitree Mode 15 description credited above, with HUA's floating base, actuators, cameras and gripper pads. The 25 kitchen decisions and 11 original shelf decisions include reference digests of the respective physics streams.
+
+The laboratory examples are two selected HUA-Bench decision traces. Names of third-party products and projects identify the configurations used in research.

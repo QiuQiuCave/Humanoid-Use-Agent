@@ -24,7 +24,7 @@ G1 starts in the same kitchen, in the same pose. Only the instruction changes. W
 
 [![From left to right, G1 carries a can to the counter, puts a can on the upper shelf, then in the third run delivers the can to the counter and the carton to the shelf.](docs/media/kitchen.webp)](https://qiuqiucave.github.io/Humanoid-Use-Agent/#demos)
 
-*Left to right · Can to counter · Can to upper shelf · Can to counter and carton to shelf. Synchronized excerpts at 2×.*
+*Left to right · Can to counter · [Can to upper shelf](#run-g1) · Can to counter and carton to shelf. Synchronized excerpts at 2×.*
 
 ## Across environments
 
@@ -34,9 +34,11 @@ G1 starts in the same kitchen, in the same pose. Only the instruction changes. W
 
 ## Run G1
 
-The included **table-to-shelf demo** runs in a standalone MuJoCo scene. G1 picks up a drink, turns, walks to the shelf and lets go. Eleven saved model decisions drive a fresh physics simulation. The robot description and Stable-1000 policy are included. No model account is needed.
+> Take the beverage can from the dining table and put it on the upper shelf of the pantry rack.
 
-From the repository root on Linux with Python 3.12 and EGL, run
+**Reproduce the middle kitchen video.** The default S1-A-T5 demo runs all 25 recorded decisions in a fresh MuJoCo simulation. The room, G1 and Stable-1000 are included. No model account is needed.
+
+From the repository root on Linux with Python 3.12, EGL and FFmpeg, run
 
 ```sh
 python3.12 -m venv .venv
@@ -44,11 +46,17 @@ python3.12 -m venv .venv
 python -m pip install '.[g1]'
 export MUJOCO_GL=egl
 python -m hua.g1 check
-python -m hua.g1 demo --output runs/g1
-python -m hua.g1 verify runs/g1
+python -m hua.g1 demo --output runs/kitchen --video
+python -m hua.g1 verify runs/kitchen
 ```
 
-[See the demo and render a video](docs/g1.md) · [Give G1 a new instruction with your own model](docs/g1.md#drive-the-same-body-with-a-new-provider)
+Open [the demo guide](docs/g1.md) or watch the full 82.5-second run in `runs/kitchen/replay.mp4`.
+
+**Try your own model.** Set `HUA_CHAT_URL`, `HUA_CHAT_MODEL` and, if needed, `HUA_CHAT_KEY` for a [compatible multimodal endpoint](docs/g1.md#drive-the-same-body-with-a-new-provider). Start a new run in the same kitchen with the same instruction and empty memory.
+
+```sh
+python -m hua.g1 run --provider hua.chat:Chat --limit 40 --output runs/my-model --video
+```
 
 ## System 2 → System 0
 
