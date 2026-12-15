@@ -1,8 +1,11 @@
 [![HUA · Towards General-Purpose Humanoid-Use Agents. Zero-shot whole-body loco-manipulation across embodiments, tasks, and environments.](docs/media/cover-en.webp)](https://qiuqiucave.github.io/Humanoid-Use-Agent/)
 
 <p align="center">
-  <strong>Ziyu Qiu · Xintao Yan</strong>&ensp;<img src="docs/media/university-crests.webp" width="112" height="32" align="middle" alt="The University of Hong Kong, Tsinghua University, Shanghai Jiao Tong University"><br>
-  <a href="mailto:qiuziyu666@gmail.com">qiuziyu666@gmail.com</a>
+  <img src="docs/media/university-crests.webp" width="112" height="32" align="middle" alt="The University of Hong Kong, Tsinghua University, Shanghai Jiao Tong University"><br>
+  <strong>Ziyu Qiu<sup>1</sup> · Ziyan Wang<sup>1</sup> · Zhenxuan Ma<sup>2</sup> · Haochen Niu<sup>3</sup></strong><br>
+  <strong>Zuxing Lu<sup>2</sup> · Feihong Zhang<sup>2</sup> · Yao Lyu<sup>2</sup> · Xintao Yan<sup>1,*</sup></strong><br>
+  <sup>1</sup>The University of Hong Kong · <sup>2</sup>Tsinghua University · <sup>3</sup>Shanghai Jiao Tong University<br>
+  <sup>*</sup> Corresponding author&emsp;·&emsp;Project contact <a href="mailto:qiuziyu666@gmail.com">qiuziyu666@gmail.com</a>
 </p>
 
 <p align="center">

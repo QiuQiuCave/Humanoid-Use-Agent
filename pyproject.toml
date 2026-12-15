@@ -10,6 +10,12 @@ readme = "README.md"
 requires-python = ">=3.10"
 authors = [
     { name = "Ziyu Qiu" },
+    { name = "Ziyan Wang" },
+    { name = "Zhenxuan Ma" },
+    { name = "Haochen Niu" },
+    { name = "Zuxing Lu" },
+    { name = "Feihong Zhang" },
+    { name = "Yao Lyu" },
     { name = "Xintao Yan" },
 ]
 license = "Apache-2.0 AND BSD-3-Clause"
