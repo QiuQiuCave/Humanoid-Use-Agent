@@ -3,6 +3,12 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>HUA: Towards General-Purpose Humanoid-Use Agents</title>
 <meta name="author" content="Ziyu Qiu">
+<meta name="author" content="Ziyan Wang">
+<meta name="author" content="Zhenxuan Ma">
+<meta name="author" content="Haochen Niu">
+<meta name="author" content="Zuxing Lu">
+<meta name="author" content="Feihong Zhang">
+<meta name="author" content="Yao Lyu">
 <meta name="author" content="Xintao Yan">
 <meta name="description" content="Zero-Shot Whole-Body Loco-Manipulation Across Embodiments, Tasks, and Environments">
 <meta property="og:title" content="HUA: Towards General-Purpose Humanoid-Use Agents"><meta property="og:image" content="https://qiuqiucave.github.io/Humanoid-Use-Agent/assets/v3/hero.jpg">
@@ -33,11 +39,7 @@
 </svg></span>
 <span class="paper-name"><span lang="en">Towards General-Purpose <br>Humanoid-Use Agents</span><span lang="zh">迈向通用人形机器人智能体</span></span></h1>
 <p><em>Zero-Shot</em> <span class="paper-scope"><span lang="en">Whole-Body Loco-Manipulation <br>Across Embodiments, Tasks, and Environments</span><span lang="zh">跨本体、跨任务、跨环境的<br>零样本全身移动操作</span></span></p>
-<div class="byline"><strong>Ziyu Qiu · Xintao Yan</strong><span class="crests">
-<img src="assets/v3/crests/hku-seal.png" alt="The University of Hong Kong">
-<span class="tsinghua"><img src="assets/v3/crests/thu-seal.jpg" alt="Tsinghua University"></span>
-<span><img src="assets/v3/crests/sjtu-seal.png" alt="Shanghai Jiao Tong University"></span>
-</span></div>
+<div class="byline"><span class="authors"><span>Ziyu Qiu<sup>1</sup></span> <span>Ziyan Wang<sup>1</sup></span> <span>Zhenxuan Ma<sup>2</sup></span> <span>Haochen Niu<sup>3</sup></span> <span>Zuxing Lu<sup>2</sup></span> <span>Feihong Zhang<sup>2</sup></span> <span>Yao Lyu<sup>2</sup></span> <span>Xintao Yan<sup>1,*</sup></span></span><span class="affiliations"><span class="school" title="The University of Hong Kong"><span class="seal"><img src="assets/v3/crests/hku-seal.png" alt=""></span><span><sup>1</sup>HKU</span></span> <span class="school" title="Tsinghua University"><span class="seal"><img src="assets/v3/crests/thu-seal.jpg" alt=""></span><span><sup>2</sup>Tsinghua</span></span> <span class="school" title="Shanghai Jiao Tong University"><span class="seal"><img src="assets/v3/crests/sjtu-seal.png" alt=""></span><span><sup>3</sup>SJTU</span></span><span class="corresponding"><sup>*</sup> Corresponding author</span></span></div>
 </div>
 <div class="bottom"><a href="#bodies"><span>↓</span><span lang="en">See it in action</span><span lang="zh">看它如何行动</span></a><div class="hero-play"><small>MuJoCo</small><button class="toggle" type="button" aria-label="Play"><i></i></button></div></div>
 </div></section><section class="chapter wrap" id="bodies">
@@ -88,10 +90,40 @@
   </article><article>
   <button type="button" class="demo" data-run="S4-D-T6-r2v2-A0" data-edit="assets/v3/edits/S4-D-T6-r2v2-A0.mp4" data-title="S4-D-T6 · R2" aria-label="S4-D-T6 · R2 · Replay"><span class="thumb"><img src="assets/v3/S4-D-T6-r2v2.jpg" width="800" height="450" loading="lazy" alt=""><span class="play">▶</span><time>0:25</time></span>
   <small>R2 · <span lang="en">Storage room</span><span lang="zh">仓储间</span> · T6</small><strong><span lang="en">Slide the carton into place</span><span lang="zh">把纸盒推到瓶边</span></strong><template><span lang="en">Move the drink carton on the sorting table next to the plastic bottle. Leave the plastic bottle where it is.</span><span lang="zh">纸盒移至瓶旁，塑料瓶不动</span><br>0:25</template></button>
-  </article></div></section><section class="chapter wash kt-section" id="method"><div class="wrap">
+  </article></div></section><section class="chapter" id="motion"><div class="wrap">
+<div class="eyebrow"><b>04</b><span lang="en">Zero-shot whole-body motion</span><span lang="zh">零样本全身动作</span></div>
+<h2><span lang="en">Beyond <em>Pick-and-Place.</em></span><span lang="zh">不止于<em>抓取与放置。</em></span></h2>
+<div class="motion-pair">
+<figure>
+  <div class="sync">
+    <video muted playsinline preload="none" poster="assets/v3/films/recovery.jpg" data-src="assets/v3/films/recovery.mp4" aria-labelledby="recovery-title" aria-describedby="recovery-story"></video>
+    <div class="transport">
+<button class="toggle" type="button" aria-label="Play"><i></i></button><button type="button" class="restart" aria-label="Restart">↺</button>
+<input type="range" min="0" max="1000" value="0" aria-label="Seek"><output>0:00</output>
+<small><span lang="en">Autonomous recovery</span><span lang="zh">自主恢复</span></small></div>
+  </div>
+  <figcaption>
+    <h3 id="recovery-title"><span lang="en">It went back for the carton.</span><span lang="zh">纸盒掉了，它自己捡了回来。</span></h3>
+    <p id="recovery-story"><span lang="en">Without another prompt, G1 turns around, bends down and picks up the carton it dropped.</span><span lang="zh">没有人追加指令。G1 转身、弯腰，抓稳纸盒后重新站起。</span></p>
+  </figcaption>
+</figure>
+<figure>
+  <div class="sync">
+    <video muted playsinline preload="none" poster="assets/v3/films/kick.jpg" data-src="assets/v3/films/kick.mp4" aria-labelledby="kick-title" aria-describedby="kick-story"></video>
+    <div class="transport">
+<button class="toggle" type="button" aria-label="Play"><i></i></button><button type="button" class="restart" aria-label="Restart">↺</button>
+<input type="range" min="0" max="1000" value="0" aria-label="Seek"><output>0:00</output>
+<small><span lang="en">Dynamic whole-body action</span><span lang="zh">动态全身动作</span></small></div>
+  </div>
+  <figcaption>
+    <h3 id="kick-title"><span lang="en">One kick. On target.</span><span lang="zh">一脚命中。</span></h3>
+    <p id="kick-story"><span lang="en">“Kick the cardboard box into the marked target area.”</span><span lang="zh">“把纸箱踢进标记的目标区。”</span></p>
+  </figcaption>
+</figure>
+</div></div></section><section class="chapter wash kt-section" id="method"><div class="wrap">
 <div class="kitchen" id="control-loop">
   <div class="kt-intro">
-    <div><div class="eyebrow"><b>04</b><span lang="en">How it works</span><span lang="zh">工作原理</span></div>
+    <div><div class="eyebrow"><b>05</b><span lang="en">How it works</span><span lang="zh">工作原理</span></div>
       <h2><span lang="en">From System&nbsp;2<br>to System&nbsp;0.</span><span lang="zh">从 System&nbsp;2<br>到 System&nbsp;0。</span></h2>
       <div class="kt-about"><span lang="en">Astra sees the world through RGB alone. It uses body state and feedback to write each action in JSON.</span><span lang="zh">Astra 仅通过 RGB 画面感知场景，结合本体状态与执行反馈，直接用 JSON 写出下一步动作。</span></div>
     </div>
@@ -156,7 +188,7 @@
     </div>
   </div>
 </div>
-</div></section><section class="chapter wrap reflect" id="reflect"><div class="eyebrow"><b>05</b>HUA-Reflect</div>
+</div></section><section class="chapter wrap reflect" id="reflect"><div class="eyebrow"><b>06</b>HUA-Reflect</div>
 <h2><span lang="en">Beyond Zero-Shot.</span><span lang="zh">超越零样本。</span></h2>
 <p class="reflect-subtitle"><span lang="en">Towards Self-Evolving Embodied Intelligence.</span><span lang="zh">迈向自我进化的具身智能。</span></p>
 <p class="lead"><span lang="en">We envision humanoid agents that learn from their own experiences and carry what they learn across tasks, environments, and bodies, even with their foundation models frozen.</span><span lang="zh">我们希望人形智能体能在与物理世界的持续交互中自主成长。即使基础模型的权重保持不变，智能体也能将积累的经验带到新任务、新环境和新的身体上。</span></p>
@@ -172,7 +204,7 @@
 <div class="gain"><strong>42.9% <i>→</i> 57.1%</strong><div><h3><span lang="en">+14.3 pp · Task Success Rate</span><span lang="zh">任务成功率提升 14.3 个百分点</span></h3>
 <p><span lang="en">Unitree G1 · 14 matched pairs</span><span lang="zh">宇树 G1 · 14 组配对重试</span></p></div></div>
 </section><section class="chapter wash" id="controllers"><div class="wrap">
-<div class="eyebrow"><b>06</b>HUA × Anchor</div>
+<div class="eyebrow"><b>07</b>HUA × Anchor</div>
 <h2><span lang="en">Same Agent. <br>Different Controllers.</span><span lang="zh">同一个智能体，<br>不同的控制器。</span></h2>
 <blockquote>“<span lang="en">Tidy up the desk. Put the beverage can on the print station and the mug on the upper shelf of the file rack.</span><span lang="zh">整理一下办公桌。把饮料罐放到打印台上，把马克杯放到文件架的上层。</span>”</blockquote>
 <div class="sync"><div class="duo">
@@ -195,14 +227,15 @@
 <input type="range" min="0" max="1000" value="0" aria-label="Seek"><output>0:00</output>
 <small><span lang="en">Unitree G1 · Two zero-shot successes · 2× highlights</span><span lang="zh">宇树 G1 · 零样本首试均成功 · 2 倍速节选</span></small></div></div>
 </div></section><section class="chapter" id="benchmark"><div class="wrap">
-<div class="eyebrow"><b>07</b><span lang="en">Benchmark</span><span lang="zh">评测</span></div>
+<div class="eyebrow"><b>08</b><span lang="en">Benchmark</span><span lang="zh">评测</span></div>
 <div class="bench-title"><h2>HUA-Bench.</h2>
 <p class="coming"><span lang="en">Coming Soon</span><span lang="zh">即将推出</span></p></div>
 <img class="bench-wall" src="assets/v3/bench.svg" alt="HUA-Bench" loading="lazy" decoding="async">
 </div></section></main>
 <footer><div class="wrap"><div class="bar"><a href="#top" class="brand" aria-label="Humanoid-Use Agent"><svg viewBox="0 0 38 36" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M7 2h8L9 34H1zm16 0h8l-3 12h8l-2 8h-8l-2 12h-8l2-12h-6l2-8h6z"/></svg>HUA</a><span>Humanoid-Use Agent</span><a class="repo" href="https://github.com/QiuQiuCave/Humanoid-Use-Agent" target="_blank" rel="noopener">GitHub ↗</a></div>
 <div class="footer-row"><div class="footlinks"><a href="#demos"><span lang="en">Demos</span><span lang="zh">演示</span></a><a href="#method"><span lang="en">Method</span><span lang="zh">方法</span></a><a href="#reflect"><span lang="en">Experience</span><span lang="zh">经验</span></a><a href="#controllers"><span lang="en">Controllers</span><span lang="zh">控制器</span></a><a href="#benchmark"><span lang="en">Benchmark</span><span lang="zh">评测</span></a></div>
-<address><span>Ziyu Qiu · Xintao Yan</span><a href="mailto:qiuziyu666@gmail.com">qiuziyu666@gmail.com</a></address></div></div></footer>
+<address><span class="authors"><span>Ziyu Qiu<sup>1</sup></span> <span>Ziyan Wang<sup>1</sup></span> <span>Zhenxuan Ma<sup>2</sup></span> <span>Haochen Niu<sup>3</sup></span> <span>Zuxing Lu<sup>2</sup></span> <span>Feihong Zhang<sup>2</sup></span> <span>Yao Lyu<sup>2</sup></span> <span>Xintao Yan<sup>1,*</sup></span></span><span class="affiliations"><span class="school" title="The University of Hong Kong"><span><sup>1</sup>The University of Hong Kong</span></span> <span class="school" title="Tsinghua University"><span><sup>2</sup>Tsinghua University</span></span> <span class="school" title="Shanghai Jiao Tong University"><span><sup>3</sup>Shanghai Jiao Tong University</span></span><span class="corresponding"><sup>*</sup> Corresponding author</span></span>
+<span class="project-contact"><span lang="en">Project contact</span><span lang="zh">项目联系邮箱</span> <a href="mailto:qiuziyu666@gmail.com">qiuziyu666@gmail.com</a></span></address></div></div></footer>
 <dialog id="viewer" aria-labelledby="viewer-title"><div class="viewer-bar"><strong id="viewer-title"></strong><div id="cameras" role="group" aria-label="Camera" hidden>
 <button type="button" data-view="edit"><span lang="en">Multi-angle</span><span lang="zh">多机位</span></button>
 <button type="button" data-view="original"><span lang="en">Original camera</span><span lang="zh">原机位</span></button></div>
