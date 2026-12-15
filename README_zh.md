@@ -1,5 +1,6 @@
 [![HUA · 迈向通用人形机器人智能体。跨本体、跨任务、跨环境的零样本全身移动操作。](docs/media/cover-zh.webp)](https://qiuqiucave.github.io/Humanoid-Use-Agent/?lang=zh)
 
+<!--
 <p align="center">
   <img src="docs/media/university-crests.webp" width="112" height="32" align="middle" alt="The University of Hong Kong, Tsinghua University, Shanghai Jiao Tong University"><br>
   <strong>Ziyu Qiu<sup>1</sup> · Ziyan Wang<sup>1</sup> · Zhenxuan Ma<sup>2</sup> · Haochen Niu<sup>3</sup></strong><br>
@@ -7,6 +8,7 @@
   <sup>1</sup>The University of Hong Kong · <sup>2</sup>Tsinghua University · <sup>3</sup>Shanghai Jiao Tong University<br>
   <sup>*</sup> Corresponding author&emsp;·&emsp;项目联系邮箱 <a href="mailto:qiuziyu666@gmail.com">qiuziyu666@gmail.com</a>
 </p>
+-->
 
 <p align="center">
   <a href="https://qiuqiucave.github.io/Humanoid-Use-Agent/?lang=zh"><strong>项目官网</strong></a> ·
@@ -96,4 +98,6 @@ python -m hua.g1 run --viewer --limit 40
 
 ---
 
-[**引用 HUA**](CITATION.cff) · [BibTeX](CITATION.bib) · [Apache-2.0](LICENSE) · [Unitree BSD-3-Clause](g1_description/LICENSE.unitree_ros) · [来源与致谢](NOTICE.md)
+<!-- [**引用 HUA**](CITATION.cff) · [BibTeX](CITATION.bib) · -->
+
+[Apache-2.0](LICENSE) · [Unitree BSD-3-Clause](g1_description/LICENSE.unitree_ros) · [来源与致谢](NOTICE.md)
