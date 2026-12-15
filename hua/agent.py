@@ -26,6 +26,12 @@ class Request:
     rgb: tuple[bytes, bytes, bytes]
 
     @property
+    def response_schema(self) -> dict:
+        from .action import schema
+
+        return schema(json.loads(self.payload)["body"])
+
+    @property
     def prompt(self) -> str:
         return self.system + SUFFIX + self.payload
 

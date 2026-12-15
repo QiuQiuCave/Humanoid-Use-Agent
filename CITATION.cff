@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "If you use HUA in your research, please cite this software."
 type: software
 title: "Humanoid-Use Agent (HUA)"
-version: "0.1.0"
+version: "0.2.0"
 authors:
   - given-names: "Ziyu"
     family-names: "Qiu"

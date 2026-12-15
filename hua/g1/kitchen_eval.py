@@ -27,6 +27,14 @@ def _changes(turns):
         if row["result"] != "accepted":
             continue
         action = json.loads(row["reply"])["action"]
+        if action["type"] == "five_point":
+            if action["grip"] != grip:
+                at = row["grip_at_ms"]
+                if not row["at_ms"] <= at < row["end_ms"]:
+                    raise ValueError("invalid five-point gripper timestamp")
+                changes.append(at - WARMUP)
+                grip = action["grip"]
+            continue
         if action["type"] != "motion":
             continue
         at = row["at_ms"]

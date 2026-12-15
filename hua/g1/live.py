@@ -45,11 +45,24 @@ def _display_action(action):
         "adjust",
         "motion",
         "squat",
+        "five_point",
         "finish",
         "abort",
     ):
         return {"type": "invalid"}
     clean = {k: v for k, v in action.items() if k in keys and type(v) in (int, float, str)}
+    if action["type"] == "five_point":
+        for key in ("support", "grip", "duration_s"):
+            if type(action.get(key)) in (int, float, str):
+                clean[key] = action[key]
+        for key in ("pelvis", "left_wrist", "right_wrist", "left_ankle", "right_ankle"):
+            v = action.get(key)
+            if (
+                isinstance(v, list)
+                and len(v) == 6
+                and all(type(x) in (int, float) and abs(x) <= 360 for x in v)
+            ):
+                clean[key] = v
     if action["type"] == "motion" and isinstance(action.get("actions"), list):
         clean["actions"] = []
         for segment in action["actions"][:4]:
@@ -263,6 +276,7 @@ class LiveViewer:
             return {
                 "task": self.task,
                 "scene": self.scene,
+                "controller": getattr(self.args, "controller", "motion"),
                 "recorded": self.recorded,
                 "phase": self.phase,
                 "paused": self.paused,

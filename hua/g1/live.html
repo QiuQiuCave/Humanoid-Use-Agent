@@ -57,6 +57,10 @@ aside{display:flex;flex-direction:column;gap:15px}
 #actionBox{margin:17px 0;background:#f0f1eb;padding:15px;border-radius:8px}
 #param{white-space:pre-line;font:500 13px/1.6 var(--mono);color:#525a53;overflow-wrap:anywhere;margin-top:6px}
 #param:empty{display:none}
+#poses{width:100%;margin-top:9px;border-collapse:collapse;font:500 12px/1.65 var(--mono);font-variant-numeric:tabular-nums}
+#poses td,#poses th{text-align:right;padding:1px 0}
+#poses th:first-child{text-align:left}
+#poses thead{color:#525a53;border-bottom:1px solid #cdd2c8}
 label{display:block;font-size:12px;font-weight:640;color:var(--muted);margin:14px 0 5px}
 p{margin:0;overflow-wrap:anywhere}#progress,#evidence{line-height:1.5}
 #proof{margin:14px 0 0;border-top:1px solid var(--line);padding-top:12px}
@@ -208,7 +212,9 @@ aside{display:flex;align-items:stretch;gap:12px}.card{padding:16px}.transport{pa
   </section>
   <section class="card">
     <div class="row between"><div class="phase" id="phase"></div><div id="number"></div></div>
-    <div id="actionBox"><div id="action"></div><div id="param"></div></div>
+    <div id="actionBox"><div id="action"></div><div id="param"></div>
+      <table id="poses" hidden><thead><tr><th data-zh="目标（米）">Target (m)</th><th>X</th><th>Y</th><th>Z</th></tr></thead><tbody></tbody></table>
+    </div>
     <div id="detail">
       <label data-zh="任务进展">Progress</label><p id="progress"></p>
       <div id="evidenceBox"><label data-zh="观测依据">Observation</label><p id="evidence"></p></div>
@@ -250,6 +256,8 @@ const write=(id,v)=>{if($(id).textContent!==v)$(id).textContent=v};
 function parameter(a){
   const f=n=>Number.isFinite(n)?n.toFixed(2):"–";
   switch(a.type){
+    case "five_point":return tr("Support ","支撑 ")+(a.support||"")+"  ·  "+f(a.duration_s)+" s  ·  "+
+        (a.grip===1?tr("Close","合拢"):tr("Open","张开"));
     case "forward":return f(a.distance_m)+" m";
     case "turn":return f(a.yaw_rad*180/Math.PI)+"°";
     case "adjust":return "x "+f(a.dx_m)+" m  ·  y "+f(a.dy_m)+" m";
@@ -258,6 +266,22 @@ function parameter(a){
         (i+1)+"   "+(s?.grip===1?tr("Close","合拢"):tr("Open","张开"))+"   "+f(s?.duration_s)+" s").join("\n"):"";
     case "abort":return a.reason||"";
     default:return "";
+  }
+}
+let lastPose="";
+function showTargets(a){
+  const table=$("poses");
+  table.hidden=a?.type!=="five_point";
+  if(table.hidden)return;
+  const key=JSON.stringify([zh,a]);
+  if(key===lastPose)return;
+  lastPose=key;
+  const rows=table.tBodies[0];rows.replaceChildren();
+  for(const [name,en,cn] of [["pelvis","Pelvis","骨盆"],["left_wrist","L wrist","左腕"],
+      ["right_wrist","R wrist","右腕"],["left_ankle","L ankle","左踝"],["right_ankle","R ankle","右踝"]]){
+    const row=rows.insertRow();
+    const label=document.createElement("th");label.scope="row";label.textContent=tr(en,cn);row.append(label);
+    for(let i=0;i<3;i++)row.insertCell().textContent=a[name]?.[i]?.toFixed(3)??"–";
   }
 }
 function updateLog(s){
@@ -452,6 +476,8 @@ function paint(s){
   if(document.activeElement!==$("speed"))$("speed").value=s.speed;
   $("speed").disabled=locked;
   for(const b of all("[data-view]")){b.setAttribute("aria-pressed",b.dataset.view===s.view);b.disabled=end}
+  write("bodyLabel",s.controller==="anchor"?"G1 · Dex1-1 · Anchor 1":"G1 · Dex1-1");
+  showTargets(a);
   write("action",a?.type||tr("Awaiting action","等待动作"));
   write("param",a?parameter(a):(s.recorded?tr("Recorded decisions","历史决策驱动"):tr("Request limit ","请求上限 ")+s.limit));
   const hint=s.recorded?tr("Start the simulation or step through one recorded decision at a time.","点击开始，或单步执行一轮历史决策。"):

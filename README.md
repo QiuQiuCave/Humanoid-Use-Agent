@@ -24,6 +24,8 @@
 
 **Unitree G1** lifts the carton with its parallel gripper. **Openmind R2** slides it with its five-finger hand. GPT-6.3 Astra received the same system prompt and instruction with each robot’s own body description. Both succeeded on the first attempt.
 
+**News** · 🔥 **2026.12.15** — HUA now supports [Anchor 1](https://github.com/ArchonRobotics/anchor) for whole-body humanoid control. [Get started →](docs/anchor.md#setup)
+
 ## HUA Chat
 
 Enter an instruction in the browser and press **Enter** to watch G1 act in real time. When the task ends, issue a follow-up instruction in the same scene. G1 retains its pose, grasp and recent action history between instructions.
@@ -81,11 +83,13 @@ In the [live viewer](docs/g1.md#live-viewer), press **Start** to watch the 82.5-
 python -m hua.g1 run --viewer --limit 40
 ```
 
+**Controller selection.** G1 uses HUA-Motion by default. After [setting up Anchor 1](docs/anchor.md#setup), run `python -m hua.g1 demo --controller anchor --viewer` to replay the same kitchen task. The `run` and `chat` commands also accept `--controller anchor`.
+
 ## System 2 → System 0
 
 ![The model observes, selects a numerical action and receives feedback from the body. Physical evaluation runs separately.](docs/media/architecture.svg)
 
-The [agent](hua/agent.py) sends relative base goals, hand poses and grip commands directly to [locomotion, inverse kinematics and hand controllers](docs/g1.md#control-path). The model works from RGB, proprioception and recent actions. No task-specific VLA training is required.
+With HUA-Motion, the [agent](hua/agent.py) sends relative base goals, hand poses and grip commands directly to [locomotion, inverse kinematics and hand controllers](docs/g1.md#control-path). The model works from RGB, proprioception and recent actions. No task-specific VLA training is required.
 
 ---
 

@@ -8,7 +8,6 @@ from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from .action import schema
 from .agent import Request as Decision
 
 
@@ -77,7 +76,7 @@ class Chat:
                 "json_schema": {
                     "name": "hua_decision",
                     "strict": True,
-                    "schema": schema(json.loads(request.payload)["body"]),
+                    "schema": request.response_schema,
                 },
             },
         }

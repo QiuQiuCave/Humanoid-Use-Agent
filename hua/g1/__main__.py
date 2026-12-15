@@ -24,10 +24,17 @@ def factory(path):
 def main():
     parser = argparse.ArgumentParser(prog="python -m hua.g1")
     sub = parser.add_subparsers(dest="mode", required=True)
-    sub.add_parser("check", help="check the G1 assets, checkpoint and kitchen")
+    assets = sub.add_parser("check", help="check the G1 assets, checkpoint and kitchen")
     demo = sub.add_parser("demo", help="run offline with archived model decisions")
     live = sub.add_parser("run", help="run a user-selected provider in the same room")
     chat = sub.add_parser("chat", help="give G1 successive tasks from the live browser")
+    for command in (assets, demo, live, chat):
+        command.add_argument(
+            "--controller",
+            choices=("motion", "anchor"),
+            default="motion",
+            help="HUA-Motion (default) or Anchor 1 five-point control",
+        )
     add_viewer_options(chat)
     chat.set_defaults(viewer=True)
     chat.add_argument("--provider", default="hua.chat:Chat", help="Python module:factory")
@@ -67,11 +74,32 @@ def main():
 
     try:
         verify_assets()
+        anchor = getattr(args, "controller", None) == "anchor"
+        if anchor:
+            from importlib.util import find_spec
+
+            if find_spec("scipy") is None:
+                parser.error(
+                    "Anchor 1 requires the g1 and anchor extras: pip install '.[g1,anchor]'"
+                )
+            from .anchor.assets import root
+            from .anchor.bridge import open_anchor
+
+            if getattr(args, "scene", "kitchen") != "kitchen":
+                parser.error("Anchor 1 supports --scene kitchen")
         if args.mode == "check":
             from .kitchen import kitchen
 
             kitchen()  # Verify packaged textures, mesh paths and MJCF compilation before a run.
-            print("Stable-1000 and G1 assets verified. S1-A-T5 kitchen compiled.")
+            if anchor:
+                from tempfile import TemporaryDirectory
+
+                from .anchor import five_point
+
+                with TemporaryDirectory() as tmp, open_anchor(root(), Path(tmp) / "check.log"):
+                    print(f"Anchor 1 CPU ready at {five_point.HZ} Hz. G1 kitchen compiled.")
+            else:
+                print("Stable-1000 and G1 assets verified. S1-A-T5 kitchen compiled.")
             return
         if args.mode == "video":
             from .video import render
@@ -92,15 +120,23 @@ def main():
 
             print(json.dumps(verify_episode(args.folder), indent=2))
             return
-        from .runtime import demo as replay_demo
-        from .runtime import simulate
+        if anchor:
+            from .anchor.episode import demo as replay_demo
+            from .anchor.episode import simulate
+        else:
+            from .runtime import demo as replay_demo
+            from .runtime import simulate
 
         if args.output is None:
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
             args.output = Path("runs") / f"{stamp}-{args.mode}-{token_hex(3)}"
         if args.mode == "chat":
             from .dialogue import ChatViewer, converse
-            from .dialogue_body import open_body
+
+            if anchor:
+                from .anchor.body import open_body
+            else:
+                from .dialogue_body import open_body
 
             limit = 40 if args.limit is None else args.limit
             if limit < 1:

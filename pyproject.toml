@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "humanoid-use-agent"
-version = "0.1.0"
+version = "0.2.0"
 description = "Humanoid-Use Agent (HUA) with a numerical body interface and G1 simulation"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -22,6 +22,7 @@ Repository = "https://github.com/QiuQiuCave/Humanoid-Use-Agent"
 Documentation = "https://github.com/QiuQiuCave/Humanoid-Use-Agent/tree/main/docs"
 
 [project.optional-dependencies]
+anchor = ["scipy==1.15.3"]
 g1 = ["numpy==1.26.4", "mujoco==3.3.7", "onnxruntime==1.29.0", "pillow>=10"]
 
 [tool.setuptools]
@@ -29,6 +30,7 @@ packages = [
     "hua",
     "hua.profiles",
     "hua.g1",
+    "hua.g1.anchor",
     "hua.g1.resources.g1_description",
     "hua.g1.resources.policy.hua_loco.stable1000",
 ]
@@ -39,6 +41,7 @@ include-package-data = false
 "hua.g1.resources.policy.hua_loco.stable1000" = "policy/hua_loco/stable1000"
 
 [tool.setuptools.package-data]
+"hua.g1.anchor" = ["kitchen.json"]
 "hua.g1.resources.g1_description" = ["*.urdf", "LICENSE.unitree_ros", "meshes/*.STL", "meshes/*.stl"]
 "hua.g1.resources.policy.hua_loco.stable1000" = ["actor.onnx", "config.json", "parity.npz"]
 hua = ["viewer.html"]

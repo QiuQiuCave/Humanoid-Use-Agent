@@ -105,11 +105,11 @@ class Simulation:
 class Recording:
     """The provider receives only Request. Write evidence before awaiting its next response."""
 
-    def __init__(self, folder, provider, sim, task, limit):
+    def __init__(self, folder, provider, sim, task, limit, *, system=SYSTEM):
         self.root = folder / "public"
         self.root.mkdir()
         (self.root / "media").mkdir()
-        (self.root / "system.txt").write_text(SYSTEM, encoding="utf-8")
+        (self.root / "system.txt").write_text(system, encoding="utf-8")
         self.sim, self.provider = sim, provider
         self.trace = {"body": "g1", "limit": limit, "task": task, "turns": []}
         self.turn = None
@@ -123,7 +123,7 @@ class Recording:
         (directory / "prompt.txt").write_text(request.prompt, encoding="utf-8")
         payload = json.loads(request.payload)
         payload.pop("task")
-        payload.pop("body")
+        payload.pop("body", None)
         keys = []
         for frame in request.rgb:
             key = digest(frame)
@@ -373,6 +373,10 @@ def verify_episode(folder: Path):
             "interrupted episode cannot be verified as complete. "
             "Inspect the partial evidence in public/, physics.npz and summary.json."
         )
+    if scene.get("controller") == "anchor":
+        from .anchor.verify import verify_anchor
+
+        return verify_anchor(folder, scene, outcome)
     policy = verify_assets() / POLICY_REL
     if (
         scene.get("checkpoint") != "stable1000"

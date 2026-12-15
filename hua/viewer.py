@@ -26,15 +26,17 @@ def render_simulation(folder: Path) -> str:
     from .g1.runtime import verify_episode
 
     score = verify_episode(folder)
+    scene = json.loads((folder / "scene.json").read_bytes())
     return _page(
         {"g1": folder / "public/trace.json"},
         folder / "public/media",
         movie_paths={"video": folder / "replay.mp4", "hand": folder / "hand.mp4"},
         score=score,
+        verified_prompts=folder / "public" if scene.get("controller") == "anchor" else None,
     )
 
 
-def _page(inputs, media, *, movie_paths=None, score=None):
+def _page(inputs, media, *, movie_paths=None, score=None, verified_prompts=None):
     traces = {}
     images = {}
     videos = {}
@@ -42,11 +44,16 @@ def _page(inputs, media, *, movie_paths=None, score=None):
         data = json.loads(path.read_bytes())
         if data["body"] != name:
             raise ValueError("body mismatch")
-        verify(data, media)
-        body = profile(name)
-        for t in data["turns"]:
+        if verified_prompts is None:
+            verify(data, media)
+            body = profile(name)
+        for i, t in enumerate(data["turns"], 1):
             t["prompt"] = (
-                SYSTEM + SUFFIX + canonical({**t["input"], "body": body, "task": data["task"]})
+                (verified_prompts / f"{i:03d}" / "prompt.txt").read_text()
+                if verified_prompts
+                else (
+                    SYSTEM + SUFFIX + canonical({**t["input"], "body": body, "task": data["task"]})
+                )
             )
             if media:
                 for digest in t["rgb_sha256"]:

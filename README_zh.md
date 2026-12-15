@@ -24,6 +24,8 @@
 
 左侧的 **Unitree G1** 用平行夹爪把纸盒提起再放下。右侧的 **Openmind R2** 用五指手沿桌面推移纸盒。GPT-6.3 Astra 收到相同的系统提示和任务指令，结合各自的身体说明选了两种做法。两台机器人都在首次尝试中完成了任务。
 
+**动态** · 🔥 **2026.12.15** — HUA 现已支持人形机器人全身控制器 [Anchor 1](https://github.com/ArchonRobotics/anchor)。[快速上手 →](docs/anchor.md#setup)
+
 ## HUA Chat
 
 在浏览器中输入指令，按 **Enter**，实时观看 G1 行动。第一项任务结束后，可以直接下达下一条指令。机器人保留当前站位、抓握状态和近期记忆，场景中的物体也留在原处。
@@ -81,11 +83,13 @@ python -m hua.g1 demo --viewer
 python -m hua.g1 run --viewer --limit 40
 ```
 
+**选择控制器。** G1 默认使用 HUA-Motion。[安装 Anchor 1](docs/anchor.md#setup) 后，运行 `python -m hua.g1 demo --controller anchor --viewer` 即可用它复现同一项厨房任务。`run` 和 `chat` 也支持 `--controller anchor`。
+
 ## System 2 → System 0
 
 ![模型观察环境、选择数值动作，身体执行后返回反馈。任务结束后独立验收。](docs/media/architecture-zh.svg)
 
-[Agent](hua/agent.py) 直接将模型生成的相对位移、手部位姿和抓握指令交给[行走、逆运动学与手部控制器](docs/g1.md#control-path)。模型依靠 RGB、本体反馈与近期动作持续决策，无需训练任务专用 VLA。
+使用 HUA-Motion 时，[Agent](hua/agent.py) 直接将模型生成的相对位移、手部位姿和抓握指令交给[行走、逆运动学与手部控制器](docs/g1.md#control-path)。模型依靠 RGB、本体反馈与近期动作持续决策，无需训练任务专用 VLA。
 
 ---
 
