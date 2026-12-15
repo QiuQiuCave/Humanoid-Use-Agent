@@ -65,7 +65,10 @@
       this.videos.forEach(v=>{
         const move = () => { v.currentTime = ratio * Math.max(0,v.duration-0.04); };
         if(v.readyState) move();
-        else v.addEventListener('loadedmetadata',move,{once:true});
+        else {
+          v.addEventListener('loadedmetadata',move,{once:true});
+          v.preload = 'auto';
+        }
       });
     }
     progress() {
@@ -102,6 +105,43 @@
     }
   },{threshold:.08});
   qa('.sync').forEach(el=>{players.push(new SyncedFilm(el));observer.observe(el);});
+  // The markers follow the displayed Anchor replay, including pauses and cuts.
+  const overlay = q('#anchor-overlay');
+  if (overlay && window.HUAAnchor) {
+    const {points, width, height, fps} = window.HUAAnchor;
+    const video = q('video',overlay.parentNode);
+    const button = q('button',overlay.parentNode);
+    const dots = qa('circle',overlay);
+    overlay.setAttribute('viewBox',`0 0 ${width} ${height}`);
+    function mark(time) {
+      const frame = points[Math.min(points.length-1,Math.round(time*fps))];
+      dots.forEach((dot,i) => {
+        dot.setAttribute('cx',frame[2*i]);
+        dot.setAttribute('cy',frame[2*i+1]);
+      });
+    }
+    mark(0);
+    overlay.removeAttribute('hidden');
+    button.hidden = false;
+    button.onclick = () => {
+      const hidden = overlay.toggleAttribute('hidden');
+      button.setAttribute('aria-pressed',String(!hidden));
+    };
+    if (video.requestVideoFrameCallback) {
+      const follow = (_,frame) => {
+        mark(frame.mediaTime);
+        video.requestVideoFrameCallback(follow);
+      };
+      video.requestVideoFrameCallback(follow);
+    } else {
+      const follow = () => {
+        mark(video.currentTime);
+        if (!video.paused) requestAnimationFrame(follow);
+      };
+      video.addEventListener('play',follow);
+    }
+    video.addEventListener('seeked',()=>mark(video.currentTime));
+  }
   document.addEventListener('visibilitychange',()=>{
     refresh();
     if(document.hidden) qa('video[controls]').forEach(v=>v.pause());
