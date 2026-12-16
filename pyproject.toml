@@ -4,18 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "humanoid-use-agent"
-version = "0.2.0"
-description = "Humanoid-Use Agent (HUA) with a numerical body interface and G1 simulation"
+version = "0.3.0"
+description = "Humanoid-Use Agent (HUA) with HUA-Motion and HUA-5P numerical body interfaces and G1 simulation"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [
     { name = "Ziyu Qiu" },
-    { name = "Ziyan Wang" },
-    { name = "Zhenxuan Ma" },
-    { name = "Haochen Niu" },
-    { name = "Zuxing Lu" },
-    { name = "Feihong Zhang" },
-    { name = "Yao Lyu" },
     { name = "Xintao Yan" },
 ]
 license = "Apache-2.0 AND BSD-3-Clause"
@@ -28,8 +22,12 @@ Repository = "https://github.com/QiuQiuCave/Humanoid-Use-Agent"
 Documentation = "https://github.com/QiuQiuCave/Humanoid-Use-Agent/tree/main/docs"
 
 [project.optional-dependencies]
-anchor = ["scipy==1.15.3"]
-g1 = ["numpy==1.26.4", "mujoco==3.3.7", "onnxruntime==1.29.0", "pillow>=10"]
+# The 1.15.3 ARM wheel loads a PROPACK binary rejected by macOS 27's dyld.
+anchor = [
+    "scipy==1.17.1; sys_platform == 'darwin' and platform_machine == 'arm64' and python_version >= '3.11'",
+    "scipy==1.15.3; sys_platform != 'darwin' or platform_machine != 'arm64' or python_version < '3.11'",
+]
+g1 = ["numpy==1.26.4", "mujoco==3.3.7", "onnxruntime==1.29.0", "pillow>=10", "imageio-ffmpeg>=0.5"]
 
 [tool.setuptools]
 packages = [
@@ -52,7 +50,7 @@ include-package-data = false
 "hua.g1.resources.policy.hua_loco.stable1000" = ["actor.onnx", "config.json", "parity.npz"]
 hua = ["viewer.html"]
 "hua.profiles" = ["*.json"]
-"hua.g1" = ["live.html", "g1m04en.json", "s1_a_t5.json", "kitchen/scene.xml", "kitchen/*.png"]
+"hua.g1" = ["live.html", "skydive.html", "spectator.html", "spectator_mac.swift", "g1m04en.json", "s1_a_t5.json", "kitchen/scene.xml", "kitchen/*.png"]
 
 [tool.ruff]
 line-length = 100

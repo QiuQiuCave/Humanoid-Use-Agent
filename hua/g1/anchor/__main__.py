@@ -7,21 +7,57 @@ import shutil
 import subprocess
 import tarfile
 import tempfile
+from dataclasses import dataclass
 from pathlib import Path
 from urllib.request import urlopen
 
 from .assets import REVISION, root
 
-ORT = "onnxruntime-linux-x64-1.16.3"
+
+@dataclass(frozen=True)
+class Runtime:
+    folder: str
+    sha256: str
+    library: str
+    origin: str
+    compiler: tuple[str, ...]
+
+    @property
+    def rpath(self):
+        return f"-Wl,-rpath,{self.origin}/../../thirdparty/{self.folder}/lib"
+
+
+RUNTIMES = {
+    ("Linux", "x86_64"): Runtime(
+        "onnxruntime-linux-x64-1.16.3",
+        "b072f989d6315ac0e22dcb4771b083c5156d974a3496ac3504c77f4062eb248e",
+        "libonnxruntime.so.1.16.3",
+        "$ORIGIN",
+        ("c++", "-std=gnu++20"),
+    ),
+    ("Darwin", "arm64"): Runtime(
+        "onnxruntime-osx-arm64-1.16.3",
+        "30f3acaa17c51ccd7ae1f6c3d7ac3154031abb9f91a0eb834aeb804f097ce795",
+        "libonnxruntime.1.16.3.dylib",
+        "@loader_path",
+        # Upstream initializes float PD arrays from doubles. Keep GCC's
+        # conversions without rewriting policy_parameters.hpp or its gains.
+        ("clang++", "-arch", "arm64", "-std=c++20", "-Wno-c++11-narrowing"),
+    ),
+}
+
 RESOURCES = {
     "source.tgz": (
         f"https://codeload.github.com/ArchonRobotics/anchor/tar.gz/{REVISION}",
         "d8e3b38a1b183aeee924c6195617d37afa35d760e657c0849c23874829fd690b",
     ),
-    "ort.tgz": (
-        f"https://github.com/microsoft/onnxruntime/releases/download/v1.16.3/{ORT}.tgz",
-        "b072f989d6315ac0e22dcb4771b083c5156d974a3496ac3504c77f4062eb248e",
-    ),
+    **{
+        f"{runtime.folder}.tgz": (
+            f"https://github.com/microsoft/onnxruntime/releases/download/v1.16.3/{runtime.folder}.tgz",
+            runtime.sha256,
+        )
+        for runtime in RUNTIMES.values()
+    },
     "json.hpp": (
         "https://raw.githubusercontent.com/nlohmann/json/v3.11.3/single_include/nlohmann/json.hpp",
         "9bea4c8066ef4a1c206b2be5a36302f8926f7fdc6087af5d20b417d0cf103ea6",
@@ -65,31 +101,33 @@ def build(target):
     if target.exists():
         with tempfile.TemporaryDirectory() as tmp, open_anchor(target, Path(tmp) / "check.log"):
             return
-    if (platform.system(), platform.machine()) != ("Linux", "x86_64") or not shutil.which("c++"):
-        raise ValueError("Use Linux x86-64 with a C++20 compiler (Ubuntu: install g++).")
+    runtime = RUNTIMES.get((platform.system(), platform.machine()))
+    if not runtime:
+        raise ValueError("Use native arm64 Python on macOS or x86-64 Python on Linux.")
+    if not shutil.which(runtime.compiler[0]):
+        raise ValueError("Install a C++20 compiler (macOS: Xcode Command Line Tools, Ubuntu: g++).")
     target.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         work = Path(tmp)
         unpack(fetch(work, "source.tgz"), work)
         tree = work / f"anchor-{REVISION}"
         deploy = tree / "deploy"
-        unpack(fetch(work, "ort.tgz"), deploy / "thirdparty")
+        unpack(fetch(work, f"{runtime.folder}.tgz"), deploy / "thirdparty")
         include = work / "headers/nlohmann"
         include.mkdir(parents=True)
         fetch(work, "json.hpp").rename(include / "json.hpp")
         unpack(fetch(work, "policy.tgz"), tree)
         # Same sources, floating-point settings and ORT as the upstream CPU build.
-        ort = deploy / "thirdparty" / ORT
+        ort = deploy / "thirdparty" / runtime.folder
         src = deploy / "src/g1/g1_deploy_onnx_ref"
         binary = deploy / "target/release/anchor_offline_policy"
         binary.parent.mkdir(parents=True, exist_ok=True)
         print("Building Anchor 1 CPU tracker...", flush=True)
         subprocess.run(
             [
-                "c++",
+                *runtime.compiler,
                 "-O3",
                 "-DNDEBUG",
-                "-std=gnu++20",
                 "-fno-fast-math",
                 "-I",
                 include.parent,
@@ -104,8 +142,8 @@ def build(target):
                     src / "src" / f"{f}.cpp"
                     for f in ("fk", "sparse_observation", "state_logger", "file_sink")
                 ),
-                ort / "lib/libonnxruntime.so.1.16.3",
-                f"-Wl,-rpath,$ORIGIN/../../thirdparty/{ORT}/lib",
+                ort / "lib" / runtime.library,
+                runtime.rpath,
                 "-o",
                 binary,
             ],

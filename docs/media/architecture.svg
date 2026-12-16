@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1096" height="434" viewBox="0 0 1096 434" role="img" aria-labelledby="title desc">
   <title id="title">The humanoid decision loop</title>
-  <desc id="desc">A multimodal model selects a numerical command from the instruction, images and robot state. Low-level control executes it. The next observation closes the loop. Independent evaluation runs after the episode.</desc>
+  <desc id="desc">The model uses HUA-Motion or HUA-5P to specify numerical body targets. Execution returns feedback for the next decision. Physics is evaluated separately.</desc>
   <defs>
     <marker id="end" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#b54327"/></marker>
   </defs>
@@ -17,7 +17,7 @@
     <g transform="translate(32 86)">
       <rect width="300" height="182" rx="12" fill="#fff" stroke="#dedfd7"/>
       <text x="21" y="30" font-size="15" font-weight="bold" letter-spacing="1.7" fill="#a53c24">01   /   OBSERVE</text>
-      <text x="21" y="66" font-size="25" font-weight="bold" fill="#191b19">Body interface</text>
+      <text x="21" y="66" font-size="25" font-weight="bold" fill="#191b19">Observation</text>
       <text x="21" y="103" font-size="19" fill="#464b44">RGB + calibration<tspan x="21" dy="27">Joints + odometry</tspan><tspan x="21" dy="27">Episode memory</tspan></text>
     </g>
     <g transform="translate(398 86)">
@@ -30,7 +30,7 @@
       <rect width="300" height="182" rx="12" fill="#fff" stroke="#dedfd7"/>
       <text x="21" y="30" font-size="15" font-weight="bold" letter-spacing="1.7" fill="#a53c24">03   /   SYSTEM 0</text>
       <text x="21" y="66" font-size="25" font-weight="bold" fill="#191b19">Body control</text>
-      <text x="21" y="103" font-size="19" fill="#464b44">Locomotion · 50 Hz<tspan x="21" dy="27">Arm IK + hand control</tspan><tspan x="21" dy="27">Joint PD · 1,000 Hz</tspan></text>
+      <text x="21" y="103" font-size="17" fill="#464b44">HUA-Motion · Gait + IK<tspan x="21" dy="27">HUA-5P · Whole-body tracking</tspan><tspan x="21" dy="27">Hand control + joint PD</tspan></text>
     </g>
     <rect x="322" y="300" width="452" height="40" fill="#f7f6f0"/>
     <text x="548" y="326" text-anchor="middle" font-size="19" font-weight="bold" fill="#a53c24">New images + measured action feedback</text>

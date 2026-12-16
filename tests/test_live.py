@@ -1,4 +1,4 @@
-"""Loopback viewer tests. No renderer, model account or simulation dependencies."""
+"""Loopback viewer tests, with optional offline MuJoCo rendering checks."""
 
 import argparse
 import json
@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
+from io import BytesIO
 from pathlib import Path
 from threading import Event
 from unittest.mock import Mock, patch
@@ -37,6 +38,33 @@ def http(v, path, method="GET", **headers):
 
 
 class LiveTests(unittest.TestCase):
+    def test_interface_names_preserve_recorded_controller_ids(self):
+        for name, expected in (
+            ("hua-motion", "motion"),
+            ("HUA-Motion", "motion"),
+            ("motion", "motion"),
+            ("hua-5p", "anchor"),
+            ("HUA-5P", "anchor"),
+            ("anchor", "anchor"),
+        ):
+            console = Mock()
+            with (
+                self.subTest(name=name),
+                patch.dict(os.environ),
+                patch.dict(
+                    sys.modules,
+                    {
+                        "hua.g1.skydive": console,
+                        "hua.g1.anchor.bridge": Mock(),
+                    },
+                ),
+                patch.object(sys, "argv", ["hua.g1", "skydive", "--controller", name]),
+                patch("hua.g1.assets.verify_assets"),
+                patch("importlib.util.find_spec", return_value=object()),
+            ):
+                main()
+                self.assertEqual(console.serve.call_args.args[0].controller, expected)
+
     def test_original_demo_does_not_open_a_listener(self):
         runtime = Mock()
         runtime.demo.return_value = {}
@@ -120,6 +148,46 @@ class LiveTests(unittest.TestCase):
         camera.LiveCamera.return_value.close.assert_called_once()
         self.assertFalse(v.worker.is_alive())
         self.assertFalse(v.http.is_alive())
+
+    @unittest.skipUnless(os.getenv("HUA_TEST_G1") == "1", "needs G1 runtime")
+    def test_live_views_preserve_robot_images_and_calibration(self):
+        import mujoco
+        import numpy as np
+        from PIL import Image
+
+        from hua.g1.kitchen import kitchen
+        from hua.g1.rgb import Cameras
+
+        model = kitchen()
+        data = mujoco.MjData(model)
+        base = np.zeros(3), np.eye(3)
+        with Cameras(model) as cameras, viewer() as v, patch("builtins.print"):
+            before, calibration = cameras.frames(data, base)
+            v.control("play")
+            v.start(model, data.qpos, **RUN)
+            v.control("pause")
+            frames = set()
+            for view in ("hand", "wide", "follow"):
+                with v.cv:
+                    previous = v.frame_id
+                    self.assertTrue(v.control(view))
+                    changed = v.cv.wait_for(
+                        lambda n=previous: v.frame_id > n or v.camera_error, timeout=10
+                    )
+                    self.assertIsNone(v.camera_error)
+                    self.assertTrue(changed, view)
+                status, frame = http(v, v.prefix + "frame")
+                self.assertEqual(status, 200)
+                with Image.open(BytesIO(frame)) as image:
+                    image.load()
+                    self.assertEqual((image.format, image.size), ("JPEG", (960, 540)))
+                frames.add(frame)
+            self.assertEqual(len(frames), 3)
+            after, updated = cameras.frames(data, base)
+            self.assertEqual(updated, calibration)
+            np.testing.assert_array_equal(after, before)
+        self.assertFalse(v.worker.is_alive())
+        self.assertIsNone(v.camera_error)
 
     def test_single_step_counts_a_rejection_and_excludes_wait_from_motion(self):
         v = viewer()

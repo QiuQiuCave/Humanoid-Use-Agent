@@ -11,7 +11,7 @@ from PIL import Image
 class LiveCamera:
     """Render one requested view from a snapshot, on the viewer thread."""
 
-    def __init__(self, model, scene: str):
+    def __init__(self, model, scene: str, *, width=960, height=540):
         # Both the lens and GL framebuffer belong to this private model. The
         # controller and the RGB recorder keep their own original calibration.
         self.model = m = copy.copy(model)
@@ -22,9 +22,9 @@ class LiveCamera:
         self.options.geomgroup[:] = [1, 1, 1, 0, 0, 0]
         self.camera = mj.MjvCamera()
         self.camera.type = mj.mjtCamera.mjCAMERA_FREE
-        m.vis.global_.offwidth, m.vis.global_.offheight = 960, 540
+        m.vis.global_.offwidth, m.vis.global_.offheight = width, height
         m.vis.quality.offsamples = 2
-        self.renderer = mj.Renderer(m, height=540, width=960, max_geom=4500)
+        self.renderer = mj.Renderer(m, height=height, width=width, max_geom=4500)
         self.last_ms = None
 
     def _track(self, sim_ms):
@@ -45,8 +45,25 @@ class LiveCamera:
             self.tcp += (hand - self.tcp) * (1 - np.exp(-dt / 35))
         self.last_ms = sim_ms
 
+    @staticmethod
+    def _room_distance(xy, azimuth, elevation, distance):
+        # Shorten the camera boom near kitchen walls and compensate with the lens.
+        a = np.radians(azimuth)
+        direction = -np.array([np.cos(a), np.sin(a)]) * np.cos(np.radians(elevation))
+        limits = ((3.54, 3.39) - np.sign(direction) * xy) / np.maximum(abs(direction), 1e-8)
+        return np.clip(limits.min(), 0.74, distance)
+
     def _view(self, view):
         yaw = np.degrees(np.arctan2(self.heading[1], self.heading[0]))
+        if view == "front":
+            # MuJoCo azimuth points from the eye to the subject. Look back
+            # from the forward-left diagonal to keep the working arm in view.
+            azimuth = yaw - 125
+            xy = self.xy + 0.12 * self.heading
+            elevation = -21
+            distance = self._room_distance(xy, azimuth, elevation, 2.48)
+            fovy = 2 * np.degrees(np.arctan(0.94 / distance))
+            return (*xy, 0.68), azimuth, elevation, distance, fovy
         if view == "hand":
             # Orbit towards the fingertips only after clearing the table edge.
             t = np.clip((self.tcp[2] - 0.775) / 0.245, 0, 1)
@@ -67,11 +84,7 @@ class LiveCamera:
         elevation = -26 - 2 * wide
         distance = 2.52 + 1.3 * wide
         if self.kitchen:
-            # Shorten the boom near the room edges and compensate with the lens.
-            a = np.radians(azimuth)
-            direction = -np.array([np.cos(a), np.sin(a)]) * np.cos(np.radians(elevation))
-            limits = ((3.54, 3.39) - np.sign(direction) * xy) / np.maximum(abs(direction), 1e-8)
-            distance = np.clip(limits.min(), 0.74, distance)
+            distance = self._room_distance(xy, azimuth, elevation, distance)
         fovy = 2 * np.degrees(np.arctan((0.98 + 0.47 * wide) / distance))
         return (*xy, 0.72), azimuth, elevation, distance, fovy
 

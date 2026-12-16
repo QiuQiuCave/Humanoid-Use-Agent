@@ -313,7 +313,7 @@ function renderMessages(messages){
   const roles={user:tr("You","你"),assistant:"G1",system:tr("Session","会话")};
   const statuses={
     pending:tr("Queued","待执行"), active:tr("Current goal","当前目标"),
-    superseded:tr("Replaced","已替换"), finish:tr("Reported complete","模型声明完成"),
+    superseded:tr("Replaced","已替换"), finish:state.recorded?tr("Replay complete","回放完成"):tr("Reported complete","模型声明完成"),
     abort:tr("Aborted","主动放弃"), provider_error:tr("Model error","模型服务异常"),
     stopped:tr("Stopped","已停止"), reset:tr("Scene reset","场景已重置"),
     limit:tr("Limit reached","额度用完"), failed:tr("Interrupted","中断")
@@ -353,7 +353,7 @@ function paintChat(s){
   const scene=s.scene==="kitchen"?tr("Kitchen","厨房"):tr("Shelf","货架");
   write("sceneName",scene+" · "+tr("Episode ","第 ")+pad(c.episode)+tr(""," 场")+" · "+c.provider);
   write("task",s.task||tr("Chat with G1","与 G1 对话"));
-  write("source",tr("Live chat","实时交互"));
+  write("source",s.recorded?tr("Offline replay","离线回放"):tr("Live chat","实时交互"));
   write("remaining",tr(left+" of "+s.limit+" requests left","剩余 "+left+" / "+s.limit+" 次请求"));
   $("remaining").classList.toggle("low",left<4);
   renderMessages(c.messages);
@@ -370,6 +370,7 @@ function paintChat(s){
   else if(p==="waiting")hint=tr("Updating the goal discards this reply. The request still counts.","更新目标将丢弃本轮回复。已发出的请求仍计入额度。");
   else if(!waiting)hint=tr("Updating the goal resumes motion and takes effect after the current action.","更新目标后会继续运行，当前动作结束后执行新指令。");
   else if(c.messages.at(-1)?.status==="provider_error")hint=tr("Waiting for a new instruction. No automatic retries.","正在等待新指令，不会自动重试。");
+  else if(s.recorded)hint=tr('Two commands only. Send “Pick up the red can.” Then send “Now put it on the upper shelf.”','仅支持两步回放。先发送“拿起红罐”，等机器人停下后再发送“把它放到上层”。');
   else if(s.round)hint=tr("Continue from the current state or reset the scene.","可以从当前状态继续，也可以重置场景。");
   write("chatHint",hint);
   chatControls();
@@ -469,14 +470,14 @@ function paint(s){
   write("time",clock(s.ms));write("number",tr("Round ","第 ")+pad(s.round)+tr(""," 轮"));
   const rgb=s.rgb_round??s.round;
   write("rgbRound",rgb?tr("Round ","第 ")+pad(rgb)+tr(""," 轮"):tr("Awaiting capture","等待首帧"));
-  write("budget",s.recorded?tr("Recorded","原始决策"):s.round+" / "+s.limit);
+  write("budget",s.recorded&&!s.chat?tr("Recorded","原始决策"):s.round+" / "+s.limit);
   $("play").disabled=locked||idle;$("step").disabled=locked||idle||(!s.paused&&!ready);
   write("playText",end?tr("Ended","结束"):idle?tr("Idle","等待中"):ready?tr("Start","开始"):s.paused?tr("Resume","继续"):tr("Pause","暂停"));
   $("play").firstElementChild.textContent=locked?"■":s.paused?"▶":"Ⅱ";
   if(document.activeElement!==$("speed"))$("speed").value=s.speed;
   $("speed").disabled=locked;
   for(const b of all("[data-view]")){b.setAttribute("aria-pressed",b.dataset.view===s.view);b.disabled=end}
-  write("bodyLabel",s.controller==="anchor"?"G1 · Dex1-1 · Anchor 1":"G1 · Dex1-1");
+  write("bodyLabel",s.controller==="anchor"?"G1 · Dex1-1 · HUA-5P":"G1 · Dex1-1 · HUA-Motion");
   showTargets(a);
   write("action",a?.type||tr("Awaiting action","等待动作"));
   write("param",a?parameter(a):(s.recorded?tr("Recorded decisions","历史决策驱动"):tr("Request limit ","请求上限 ")+s.limit));

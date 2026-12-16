@@ -2,10 +2,9 @@
 
 <!--
 <p align="center">
-  <img src="docs/media/university-crests.webp" width="112" height="32" align="middle" alt="The University of Hong Kong, Tsinghua University, Shanghai Jiao Tong University"><br>
-  <strong>Ziyu Qiu<sup>1</sup> · Ziyan Wang<sup>1</sup> · Zhenxuan Ma<sup>2</sup> · Haochen Niu<sup>3</sup></strong><br>
-  <strong>Zuxing Lu<sup>2</sup> · Feihong Zhang<sup>2</sup> · Yao Lyu<sup>2</sup> · Xintao Yan<sup>1,*</sup></strong><br>
-  <sup>1</sup>The University of Hong Kong · <sup>2</sup>Tsinghua University · <sup>3</sup>Shanghai Jiao Tong University<br>
+  <img src="docs/media/hku-seal.png" height="32" alt="The University of Hong Kong"><br>
+  <strong>Ziyu Qiu · Xintao Yan<sup>*</sup></strong><br>
+  The University of Hong Kong<br>
   <sup>*</sup> Corresponding author&emsp;·&emsp;Project contact <a href="mailto:qiuziyu666@gmail.com">qiuziyu666@gmail.com</a>
 </p>
 -->
@@ -15,11 +14,14 @@
   <a href="#run-g1">Quick start</a> ·
   <a href="#hua-chat">HUA Chat</a> ·
   <a href="docs/g1.md#drive-the-same-body-with-a-new-provider">Connect a model</a> ·
-  <a href="docs/protocol.md">Action protocol</a> ·
+  <a href="#body-interfaces">Body interfaces</a> ·
+  <a href="docs/skydive.md">Console</a> ·
   <a href="README_zh.md">简体中文</a>
 </p>
 
-**Humanoid-Use Agent (HUA)** lets a multimodal model use a humanoid body. Give it a goal in plain language. The model reads camera images and body state, chooses numerical actions, then sees what happened and adjusts its next move.
+**From Computer Use to Humanoid Use.** Give a humanoid a goal in plain language. With **Humanoid-Use Agent (HUA)**, a multimodal model reads camera images and body state, decides how far to walk and where to reach, then uses fresh feedback to adjust its next move.
+
+**v0.3.0** · Try **HUA-Motion** and **HUA-5P** on [Apple Silicon](MAC_HANDOFF.md) or [Linux](#run-g1). Give a follow-up instruction in [HUA Chat](#hua-chat) or take the controls in the [keyboard console](docs/skydive.md).
 
 ## One agent. One prompt. Different bodies.
 
@@ -29,23 +31,30 @@
 
 **Unitree G1** lifts the carton with its parallel gripper. **Openmind R2** slides it with its five-finger hand. GPT-6.3 Astra received the same system prompt and instruction with each robot’s own body description. Both succeeded on the first attempt.
 
-**News** · 🔥 **2026.12.15** — HUA now supports [Anchor 1](https://github.com/ArchonRobotics/anchor) for whole-body humanoid control. [Get started →](docs/anchor.md#setup)
+## Body interfaces
+
+How does a model turn “put the can on the upper shelf” into motion? HUA gives it two ways to specify numerical targets.
+
+| Interface | What the model specifies | How the body moves |
+| --- | --- | --- |
+| [**HUA-Motion**](docs/protocol.md) · Motion Control Interface | Base displacement, turns, posture, hand poses and grip | A locomotion policy moves the base. Arm IK and hand control track the manipulation commands. |
+| [**HUA-5P**](docs/anchor.md#five-point-interface) · Five-Point Whole-Body Interface | Five poses for the pelvis, wrists and ankles, plus timing, support and grip | A whole-body tracker coordinates all five targets. The hand controller applies the grip command. |
+
+G1 uses **HUA-Motion** by default. [Set up HUA-5P](docs/anchor.md#setup) to replay the same kitchen task with coordinated whole-body targets. The v0.3.0 backend uses [Anchor 1](https://github.com/ArchonRobotics/anchor). SONIC is a candidate for a future backend.
 
 ## HUA Chat
 
-Enter an instruction in the browser and press **Enter** to watch G1 act in real time. When the task ends, issue a follow-up instruction in the same scene. G1 retains its pose, grasp and recent action history between instructions.
+Enter an instruction in the browser and press **Enter** to watch each action as it runs. When the task ends, issue a follow-up instruction in the same scene. G1 retains its pose, grasp and recent action history between instructions.
 
 [![Two successive instructions in HUA Chat. G1 moves the red can to the kitchen counter, then places the green carton beside the blue bottle.](docs/media/hua-chat.webp)](docs/g1.md#chat-with-g1)
 
 *Illustrative dialogue with excerpts from the S1-A-T7 kitchen demonstration at 3× speed.*
 
-[Install the G1 simulator](#run-g1) and [connect a multimodal model](docs/g1.md#drive-the-same-body-with-a-new-provider), then launch HUA Chat.
+[Install G1](#run-g1), then try two goals offline. Run `python -m hua.g1 chat --replay`, send **Pick up the red can.** and wait until G1 pauses. Send **Now put it on the upper shelf.** to continue from the same grasp.
 
-```sh
-python -m hua.g1 chat --limit 40
-```
+For your own instructions, [connect a model](docs/g1.md#drive-the-same-body-with-a-new-provider) and run `python -m hua.g1 chat --limit 40`. The cap spans the entire session. Use **One decision** to inspect a response or **Update** to change the goal after the current action.
 
-Select **One decision** to inspect a single model response. Use **Update** to change the goal after the current action. The 40-request limit applies to the entire session. [View chat controls](docs/g1.md#chat-with-g1)
+[Local vision chat](docs/g1.md#local-vision-chat-on-apple-silicon) · [Astra via Codex CLI](docs/g1.md#astra-via-codex-cli) · [Chat controls](docs/g1.md#chat-with-g1)
 
 ## Same kitchen. Three instructions.
 
@@ -65,36 +74,37 @@ G1 starts in the same kitchen, in the same pose. Only the instruction changes. W
 
 > Take the beverage can from the dining table and put it on the upper shelf of the pantry rack.
 
-**Reproduce the middle kitchen video.** The default S1-A-T5 demo runs all 25 recorded decisions in a fresh MuJoCo simulation. The room, G1 and Stable-1000 are included. No model account is needed.
+The default demo replays the middle kitchen video in a fresh MuJoCo simulation. G1, the kitchen and Stable-1000 are included. All 25 decisions come from the archived S1-A-T5 run. You can watch it without a model account.
 
-On Ubuntu 24.04 with the system Python, install the virtual environment package with `sudo apt install python3.12-venv` if it is missing. This also fixes the `ensurepip is not available` error.
-
-From the repository root on Linux with Python 3.12 and EGL, run
+Use Python 3.12 from the repository root. On [Apple Silicon](MAC_HANDOFF.md), use native arm64 Python. On Ubuntu 24.04, install `python3.12-venv` if the system Python lacks `ensurepip`.
 
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install '.[g1]'
-export MUJOCO_GL=egl
+case "$(uname -s)" in
+    Darwin) unset MUJOCO_GL PYOPENGL_PLATFORM ;;
+    Linux) export MUJOCO_GL=egl ;;
+esac
 python -m hua.g1 check
 python -m hua.g1 demo --viewer
 ```
 
-In the [live viewer](docs/g1.md#live-viewer), press **Start** to watch the 82.5-second episode or **Step** to inspect one decision at a time. Switch to the hand camera as G1 reaches for the can. You can also [save the run as an MP4](docs/g1.md#run-a-complete-episode).
+Press **Start** to watch the 82.5-second [replay](docs/g1.md#live-viewer), or **Step** to inspect one decision at a time. Switch to the hand camera for the grasp, or [export an MP4](docs/g1.md#run-a-complete-episode).
 
-**Try your own model.** Set `HUA_CHAT_URL`, `HUA_CHAT_MODEL` and, if needed, `HUA_CHAT_KEY` for a [compatible multimodal endpoint](docs/g1.md#drive-the-same-body-with-a-new-provider). Start a new run in the same kitchen with the same instruction and empty memory.
+| Try next | Command |
+| --- | --- |
+| Replay the same goal after [HUA-5P setup](docs/anchor.md#setup) | `python -m hua.g1 demo --controller hua-5p --viewer` |
+| Run the kitchen task with [your own model](docs/g1.md#drive-the-same-body-with-a-new-provider) | `python -m hua.g1 run --viewer --limit 40` |
+| Open the [operator console](docs/skydive.md) with a read-only follow view | `python -m hua.g1 skydive --spectator` |
 
-```sh
-python -m hua.g1 run --viewer --limit 40
-```
-
-**Controller selection.** G1 uses HUA-Motion by default. After [setting up Anchor 1](docs/anchor.md#setup), run `python -m hua.g1 demo --controller anchor --viewer` to replay the same kitchen task. The `run` and `chat` commands also accept `--controller anchor`.
+The console lets you or a computer-use agent enter numerical commands from three RGB views and body feedback. Omit `--spectator` for a single window. The console makes no model calls.
 
 ## System 2 → System 0
 
-![The model observes, selects a numerical action and receives feedback from the body. Physical evaluation runs separately.](docs/media/architecture.svg)
+![HUA-Motion and HUA-5P connect model decisions to body control. New observations close the loop.](docs/media/architecture.svg)
 
-With HUA-Motion, the [agent](hua/agent.py) sends relative base goals, hand poses and grip commands directly to [locomotion, inverse kinematics and hand controllers](docs/g1.md#control-path). The model works from RGB, proprioception and recent actions. No task-specific VLA training is required.
+The model plans the task and computes numerical targets from RGB, calibration, body state and recent actions. The HUA harness checks each command and returns execution feedback. Low-level controllers track the targets and maintain balance. The loop requires no task-specific VLA training. Independent physics replay evaluates the result.
 
 ---
 

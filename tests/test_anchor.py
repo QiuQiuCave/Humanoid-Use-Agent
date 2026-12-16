@@ -7,9 +7,10 @@ import tempfile
 import unittest
 from importlib.util import find_spec
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import ANY, MagicMock, patch
 
 from hua.chat import Chat
+from hua.g1.anchor import __main__ as installer
 from hua.g1.live import _display_action
 
 RECORD = Path(__file__).resolve().parents[1] / "hua/g1/anchor/kitchen.json"
@@ -105,19 +106,115 @@ class DecisionsTest(unittest.TestCase):
         self.assertEqual(set(variants[0]["required"]), set(action))
         self.assertEqual(_display_action({**action, "private": "ignored"}), action)
 
-    def test_setup_rejects_changed_download(self):
-        from hua.g1.anchor.__main__ import fetch
 
+@patch.dict("sys.modules", {"hua.g1.anchor.bridge": MagicMock()})
+@patch("builtins.print", MagicMock())
+class InstallerTest(unittest.TestCase):
+    def test_native_build_and_cache(self):
+        cases = (
+            (
+                "Linux",
+                "x86_64",
+                "",
+                "linux-x64",
+                "libonnxruntime.so.1.16.3",
+                "$ORIGIN",
+                ["c++", "-std=gnu++20"],
+            ),
+            (
+                "Darwin",
+                "arm64",
+                "-darwin-arm64",
+                "osx-arm64",
+                "libonnxruntime.1.16.3.dylib",
+                "@loader_path",
+                ["clang++", "-arch", "arm64", "-std=c++20"],
+            ),
+        )
+        for system, arch, suffix, package, library, origin, compiler in cases:
+            with (
+                self.subTest(system=system),
+                tempfile.TemporaryDirectory() as tmp,
+                patch.dict(os.environ, {"XDG_CACHE_HOME": tmp}, clear=True),
+                patch("platform.system", return_value=system),
+                patch("platform.machine", return_value=arch),
+                patch("shutil.which", return_value=compiler[0]),
+                patch.object(installer, "fetch") as fetch,
+                patch.object(installer, "unpack"),
+                patch("subprocess.run") as run,
+            ):
+                target = installer.root()
+                name = f"anchor-{installer.REVISION[:12]}{suffix}"
+                self.assertEqual(target, Path(tmp).resolve() / "hua" / name)
+                installer.build(target)
+                folder = f"onnxruntime-{package}-1.16.3"
+                fetch.assert_any_call(ANY, f"{folder}.tgz")
+                command = run.call_args.args[0]
+                self.assertEqual(command[: len(compiler)], compiler)
+                self.assertIn("-fno-fast-math", command)
+                self.assertIn(f"-Wl,-rpath,{origin}/../../thirdparty/{folder}/lib", command)
+                deploy = command[command.index("-o") + 1].parents[2]
+                self.assertIn(deploy / "thirdparty" / folder / "lib" / library, command)
+                os.environ["HUA_ANCHOR_ROOT"] = tmp
+                self.assertEqual(installer.root(), Path(tmp).resolve())
+
+    def test_unsupported_architecture_fails_before_download(self):
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch("platform.system", return_value="Darwin"),
+            patch("platform.machine", return_value="x86_64"),
+            patch.object(installer, "fetch") as fetch,
+        ):
+            with self.assertRaisesRegex(ValueError, "arm64"):
+                installer.build(Path(tmp) / "unused")
+            fetch.assert_not_called()
+
+    def test_setup_rejects_changed_download(self):
         with (
             tempfile.TemporaryDirectory() as tmp,
             patch("hua.g1.anchor.__main__.urlopen", return_value=io.BytesIO(b"corrupt")),
         ):
             with self.assertRaisesRegex(ValueError, "SHA-256"):
-                fetch(Path(tmp), "json.hpp")
+                installer.fetch(Path(tmp), "json.hpp")
 
 
 @unittest.skipUnless(os.getenv("HUA_TEST_ANCHOR") == "1", "requires a local Anchor CPU setup")
 class KitchenTest(unittest.TestCase):
+    def test_empty_gripper_reopens_without_crossing_pads(self):
+        import numpy as np
+
+        from hua.g1.anchor.assets import root
+        from hua.g1.anchor.bridge import open_anchor
+        from hua.g1.anchor.controller import DirectAnchor
+        from hua.g1.anchor.five_point import Frame, packet, plan
+        from hua.g1.arm import CLOSE_M
+        from hua.g1.kitchen_eval import WARMUP
+        from hua.g1.model import CLOSED_SLIDE_M, OPEN_M
+
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            open_anchor(root(), Path(tmp) / "controller.log") as cpu,
+        ):
+            sim = DirectAnchor(cpu)
+            sim.hold(WARMUP // 20, trim=False)
+            fingers = sim.plant.q[29:31]
+            for version, grip in enumerate((1, 0, 1, 0), 1):
+                action = {
+                    **packet(Frame.at(sim.ref).local(sim.ref)),
+                    "type": "five_point",
+                    "state_version": version,
+                    "duration_s": 0.6,
+                    "support": "both",
+                    "grip": grip,
+                }
+                before = sim.ms
+                at = sim.execute(plan(action, version, sim.ref))
+                self.assertEqual(at, before + (30 + 78) * 20)
+                self.assertEqual(sim.ms, at + 32 * 20)
+                widths = np.array(sim.states[before:])[:, fingers].sum(axis=1) - 2 * CLOSED_SLIDE_M
+                self.assertGreater(widths.min(), 0)
+                self.assertAlmostEqual(widths[-1], CLOSE_M if grip else OPEN_M, delta=0.00002)
+
     def test_offline_replay_with_physics_and_integrity_checks(self):
         from hua.g1.anchor.episode import demo
         from hua.g1.runtime import verify_episode

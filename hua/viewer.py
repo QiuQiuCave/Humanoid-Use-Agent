@@ -32,11 +32,12 @@ def render_simulation(folder: Path) -> str:
         folder / "public/media",
         movie_paths={"video": folder / "replay.mp4", "hand": folder / "hand.mp4"},
         score=score,
+        controller=scene.get("controller", "motion"),
         verified_prompts=folder / "public" if scene.get("controller") == "anchor" else None,
     )
 
 
-def _page(inputs, media, *, movie_paths=None, score=None, verified_prompts=None):
+def _page(inputs, media, *, movie_paths=None, score=None, controller=None, verified_prompts=None):
     traces = {}
     images = {}
     videos = {}
@@ -88,7 +89,13 @@ def _page(inputs, media, *, movie_paths=None, score=None, verified_prompts=None)
     if len({d["task"] for d in traces.values()}) != 1:
         raise ValueError("paired traces must share an instruction")
     bundle = json.dumps(
-        {"traces": traces, "images": images, "videos": videos, "score": score},
+        {
+            "traces": traces,
+            "images": images,
+            "videos": videos,
+            "score": score,
+            "controller": controller,
+        },
         ensure_ascii=False,
         allow_nan=False,
         separators=(",", ":"),

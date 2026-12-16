@@ -144,7 +144,8 @@ class DialogueTests(unittest.TestCase):
 
     def test_follow_up_keeps_body_and_dialogue_after_finish(self):
         self.post(text="Pick up the can.")
-        self.wait_for("idle", 1)
+        first = self.wait_for("idle", 1)
+        self.assertEqual(first["chat"]["messages"][-1]["text"], "Visible.\nTesting.")
         self.post(text="Put it back.")
         self.wait_for("idle", 2)
         self.assertEqual(len(self.bodies), 1)
@@ -152,7 +153,7 @@ class DialogueTests(unittest.TestCase):
         body.warmup.assert_called_once()
         payload = json.loads(self.provider.respond.call_args.args[0].payload)
         self.assertEqual((payload["task"], payload["remaining"]), ("Put it back.", 2))
-        self.assertIn("Pick up the can.", json.dumps(payload["dialogue"]))
+        self.assertEqual(payload["dialogue"], [{"task": "Pick up the can.", "status": "finish"}])
 
     def test_change_while_waiting_discards_old_reply_but_counts_it(self):
         started = Event()

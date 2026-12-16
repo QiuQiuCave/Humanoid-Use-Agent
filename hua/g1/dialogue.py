@@ -5,7 +5,7 @@ import sys
 import time
 from pathlib import Path
 
-from ..chat import ChatHTTPError
+from ..chat import ProviderError
 from .live import LiveViewer
 
 
@@ -52,7 +52,7 @@ class ChatViewer(LiveViewer):
                 scene=self.scene,
                 task="",
                 limit=self.limit,
-                recorded=False,
+                recorded=self.recorded,
             )
 
     def state(self):
@@ -187,6 +187,16 @@ class ChatViewer(LiveViewer):
                             or self.decision.get("progress")
                             or self.decision.get("evidence", "")
                         )
+                        # For observation questions the answer can be in evidence,
+                        # while progress just says "done". Preserve it across turns.
+                        evidence = self.decision.get("evidence", "")
+                        if (
+                            result == "finish"
+                            and not self.recorded
+                            and evidence
+                            and evidence != text
+                        ):
+                            text = f"{evidence}\n{text}"
                         self.messages.append(
                             {
                                 "role": "assistant" if text else "system",
@@ -239,7 +249,7 @@ def _decide(viewer, provider, body, folder, turns, revision, request):
                 raise TypeError("expected a JSON string")
             encoded = raw.encode()
         except Exception as exc:  # noqa: BLE001 - Isolate third-party errors from the UI.
-            if isinstance(exc, ChatHTTPError):
+            if isinstance(exc, ProviderError):
                 print(exc, file=sys.stderr)
             row["exception"] = type(exc).__name__
             raw = ""
@@ -293,6 +303,7 @@ def converse(viewer, provider, folder, *, limit, open_body):
     root = Path(folder)
     root.mkdir(mode=0o700, parents=True, exist_ok=False)
     viewer.limit = limit
+    viewer.recorded = getattr(type(provider), "recorded", False) is True
     viewer.provider = getattr(type(provider), "display_name", type(provider).__name__)
     summary = {
         "outcome": "interrupted",

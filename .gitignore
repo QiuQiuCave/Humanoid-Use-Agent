@@ -12,6 +12,7 @@
 *.STL
 *.mp4
 *.png
+!/docs/media/hku-seal.png
 !/hua/g1/kitchen/*.png
 *.zip
 output/

@@ -82,13 +82,16 @@ def _display_action(action):
     return clean
 
 
-def add_viewer_options(parser):
-    parser.add_argument("--viewer", action="store_true", help="open the live browser window")
+def add_viewer_options(parser, *, default_port=18765, always_on=False):
+    if always_on:
+        parser.set_defaults(viewer=True)
+    else:
+        parser.add_argument("--viewer", action="store_true", help="open the live browser window")
     parser.add_argument(
         "--viewer-port",
         type=int,
-        default=18765,
-        help="loopback port (default 18765, 0 for automatic)",
+        default=default_port,
+        help="loopback port (default %(default)s, 0 for automatic)",
     )
     parser.add_argument("--viewer-speed", type=float, choices=SPEEDS, default=1.0)
     parser.add_argument("--no-browser", action="store_true", help="only print the viewer link")
@@ -100,7 +103,7 @@ class _Handler(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass  # Keep the session URL out of access logs.
 
-    def _send(self, data=b"", mime="text/plain", status=200, frame_id=None):
+    def _send(self, data=b"", mime="text/plain", status=200, frame_id=None, sim_ms=None):
         try:
             self.send_response(status)
             self.send_header("Cache-Control", "no-store")
@@ -111,6 +114,8 @@ class _Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", str(len(data)))
             if frame_id is not None:
                 self.send_header("X-Frame", str(frame_id))
+            if sim_ms is not None:
+                self.send_header("X-Sim-Ms", str(sim_ms))
             self.end_headers()
             self.wfile.write(data)
         except (BrokenPipeError, ConnectionResetError):

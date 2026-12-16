@@ -16,8 +16,12 @@ class _NoRedirect(HTTPRedirectHandler):
         return None
 
 
-class ChatHTTPError(OSError):
+class ProviderError(OSError):
     """A bounded provider diagnostic intended for the local terminal only."""
+
+
+class ChatHTTPError(ProviderError):
+    """The Chat Completions service returned an HTTP error."""
 
 
 def _http_error(response, key):

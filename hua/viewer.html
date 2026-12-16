@@ -73,7 +73,7 @@ pre{margin:6px 0;overflow:auto;max-height:270px;background:#f2f5f4;padding:12px;
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const {traces, images, videos, score} = JSON.parse($("records").textContent);
+const {traces, images, videos, score, controller} = JSON.parse($("records").textContent);
 $("records").remove();
 const media = Boolean(videos.g1), film = $("film"), cams = ["Head", "Left wrist", "Fixed side"];
 let body, rows, index, view = "video";
@@ -84,7 +84,9 @@ $("foot").textContent = (media ? "Verified prompt, reply and RGB digests. Videos
     "Text replay · prompt and reply digests verified. RGB images and videos are not bundled.") +
     " An accepted command or a finish request does not establish physical success. Each body is shown in one recorded episode.";
 if(score){
-  $("eyebrow").textContent = "G1 · Stable-1000 · Dex1-1";
+  $("eyebrow").textContent = controller === "anchor"
+    ? "G1 · HUA-5P · Anchor 1 · Dex1-1"
+    : "G1 · HUA-Motion · Stable-1000 · Dex1-1";
   $("r2v2").hidden = true;
   $("score").hidden=false;
   $("verdict").textContent = score.diagnostics_only || score.evaluated_goal !== traces.g1.task

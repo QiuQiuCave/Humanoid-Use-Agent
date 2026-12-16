@@ -20,10 +20,10 @@ The laboratory examples are two selected HUA-Bench decision traces. Names of thi
 
 ## University marks
 
-The crests in the README belong to [The University of Hong Kong](https://www.hku.hk/en/about-hku/university-identity), [Tsinghua University](https://vi.tsinghua.edu.cn/gk/xxbz/xh.htm) and [Shanghai Jiao Tong University](https://vi.sjtu.edu.cn/index.php/articles/bulletin/13). Each institution sets its own terms for use of its mark.
+The HKU seal and the archived graphics in `docs/media/` include marks belonging to [The University of Hong Kong](https://www.hku.hk/en/about-hku/university-identity), [Tsinghua University](https://vi.tsinghua.edu.cn/gk/xxbz/xh.htm) and [Shanghai Jiao Tong University](https://vi.sjtu.edu.cn/index.php/articles/bulletin/13). Each institution sets its own terms for use of its mark.
 
 ## Optional Anchor 1 integration
 
-HUA's five-point adapter works with [Archon Robotics Anchor 1](https://github.com/ArchonRobotics/anchor/tree/6d8f0db5fec4d8196706e3183ef208bf4c934307). The external installation retains the upstream LICENSE, NOTICE and third-party notices. Archon Robotics' original software is Apache-2.0. Its contributions to the [anchor_1_release_v0 policy weights and model-specific deployment metadata](https://huggingface.co/ArchonRobotics/anchor) are covered by [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Other contributors' terms continue to apply. See the upstream [NOTICE](https://github.com/ArchonRobotics/anchor/blob/6d8f0db5fec4d8196706e3183ef208bf4c934307/NOTICE).
+The HUA-5P backend uses [Archon Robotics Anchor 1](https://github.com/ArchonRobotics/anchor/tree/6d8f0db5fec4d8196706e3183ef208bf4c934307). The external installation retains the upstream LICENSE, NOTICE and third-party notices. Archon Robotics' original software is Apache-2.0. Its contributions to the [anchor_1_release_v0 policy weights and model-specific deployment metadata](https://huggingface.co/ArchonRobotics/anchor) are covered by [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Other contributors' terms continue to apply. See the upstream [NOTICE](https://github.com/ArchonRobotics/anchor/blob/6d8f0db5fec4d8196706e3183ef208bf4c934307/NOTICE).
 
 The user-initiated setup fetches the upstream sources, model package, Microsoft ONNX Runtime 1.16.3 (MIT, with its third-party notices) and nlohmann/json 3.11.3 (MIT). HUA distributes the adapter and 14 recorded HUA model replies. The third-party downloads, model weights and compiled CPU tracker live outside the HUA distribution.

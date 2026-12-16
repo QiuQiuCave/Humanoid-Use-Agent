@@ -1,4 +1,6 @@
-# Decision protocol
+# HUA-Motion decision protocol
+
+HUA-Motion gives the model separate commands for movement, posture and manipulation. For coordinated whole-body targets, see the [HUA-5P action schema](anchor.md#five-point-interface).
 
 A new `Agent(body, task, limit)` owns one episode. The initial state version is 1. The driver takes two Python objects that implement [Provider and Backend](../hua/agent.py). The [G1 runtime](../hua/g1/runtime.py) implements the body adapter. The [tests](../tests/test_agent.py) also show an adapter that supplies recorded responses.
 

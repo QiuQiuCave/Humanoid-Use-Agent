@@ -2,10 +2,9 @@
 
 <!--
 <p align="center">
-  <img src="docs/media/university-crests.webp" width="112" height="32" align="middle" alt="The University of Hong Kong, Tsinghua University, Shanghai Jiao Tong University"><br>
-  <strong>Ziyu Qiu<sup>1</sup> · Ziyan Wang<sup>1</sup> · Zhenxuan Ma<sup>2</sup> · Haochen Niu<sup>3</sup></strong><br>
-  <strong>Zuxing Lu<sup>2</sup> · Feihong Zhang<sup>2</sup> · Yao Lyu<sup>2</sup> · Xintao Yan<sup>1,*</sup></strong><br>
-  <sup>1</sup>The University of Hong Kong · <sup>2</sup>Tsinghua University · <sup>3</sup>Shanghai Jiao Tong University<br>
+  <img src="docs/media/hku-seal.png" height="32" alt="The University of Hong Kong"><br>
+  <strong>Ziyu Qiu · Xintao Yan<sup>*</sup></strong><br>
+  The University of Hong Kong<br>
   <sup>*</sup> Corresponding author&emsp;·&emsp;项目联系邮箱 <a href="mailto:qiuziyu666@gmail.com">qiuziyu666@gmail.com</a>
 </p>
 -->
@@ -15,11 +14,14 @@
   <a href="#运行-g1">快速开始</a> ·
   <a href="#hua-chat">HUA Chat</a> ·
   <a href="docs/g1.md#drive-the-same-body-with-a-new-provider">接入模型</a> ·
-  <a href="docs/protocol.md">动作协议</a> ·
+  <a href="#身体接口">身体接口</a> ·
+  <a href="docs/skydive.md">键鼠控制台</a> ·
   <a href="README.md">English</a>
 </p>
 
-**Humanoid-Use Agent（HUA）** 让多模态大模型直接操控人形机器人。用户用一句话说出目标，模型结合相机画面和本体状态生成数值动作。每执行一次，模型都会重新观察，再决定下一步。
+**From Computer Use to Humanoid Use.** 给人形机器人一句自然语言指令，**Humanoid-Use Agent（HUA）** 让通用多模态模型结合相机画面和本体状态，自己决定走多远、手伸向哪里，再根据执行反馈调整下一步。
+
+**v0.3.0** · 在 [Apple Silicon](MAC_HANDOFF.md) 和 [Linux](#运行-g1) 上体验 **HUA-Motion** 与 **HUA-5P**。在 [HUA Chat](#hua-chat) 里连续下达指令，或打开[键鼠控制台](docs/skydive.md)亲手操作。
 
 ## 同一个智能体，同一句指令，两副身体
 
@@ -29,7 +31,16 @@
 
 左侧的 **Unitree G1** 用平行夹爪把纸盒提起再放下。右侧的 **Openmind R2** 用五指手沿桌面推移纸盒。GPT-6.3 Astra 收到相同的系统提示和任务指令，结合各自的身体说明选了两种做法。两台机器人都在首次尝试中完成了任务。
 
-**动态** · 🔥 **2026.12.15** — HUA 现已支持人形机器人全身控制器 [Anchor 1](https://github.com/ArchonRobotics/anchor)。[快速上手 →](docs/anchor.md#setup)
+## 身体接口
+
+同一句“把饮料罐放到货架上层”，模型可以通过两种接口给出数值目标，协调行走与操作。
+
+| 接口 | 模型给出什么 | 身体如何执行 |
+| --- | --- | --- |
+| [**HUA-Motion**](docs/protocol.md) · 运动控制接口 | 身体相对位移、转角、身体姿态、手部位姿和抓握指令 | 步态策略控制行走，手臂逆运动学和手部控制器完成操作。 |
+| [**HUA-5P**](docs/anchor.md#five-point-interface) · 五点式全身控制接口 | 同时指定骨盆、双腕和双踝的五个位姿，另给时长、支撑方式和抓握指令 | 全身控制器协调跟踪五个目标，手部控制器执行抓握。 |
+
+G1 默认使用 **HUA-Motion**。[配置 HUA-5P](docs/anchor.md#setup) 后，可以用五点式全身控制复现同一项厨房任务。v0.3.0 使用 [Anchor 1](https://github.com/ArchonRobotics/anchor) 作为执行后端，SONIC 是后续适配的候选方案。
 
 ## HUA Chat
 
@@ -39,13 +50,11 @@
 
 *英文对话为交互示例，动作画面取自 S1-A-T7 厨房演示，节选以 3 倍速播放。*
 
-[安装 G1 仿真环境](#运行-g1)并[接入多模态模型](docs/g1.md#drive-the-same-body-with-a-new-provider)后，运行以下命令。
+[安装 G1 仿真环境](#运行-g1)后，运行 `python -m hua.g1 chat --replay` 体验两步离线回放。先发送「拿起红罐」，等 G1 停下来，再发送「把它放到上层」。机器人会保持抓握，接着完成上架。
 
-```sh
-python -m hua.g1 chat --limit 40
-```
+要自由输入任务，先[接入多模态模型](docs/g1.md#drive-the-same-body-with-a-new-provider)，再运行 `python -m hua.g1 chat --limit 40`。整个会话共用 40 次请求额度。勾选 **One decision** 可以逐轮查看决策，点击 **Update** 可以在当前动作完成后切换目标。
 
-勾选 **One decision** 可以逐轮查看模型决策。执行中用 **Update** 更换目标，机器人会先做完当前动作。整个会话共用 40 次请求额度。[查看交互指南](docs/g1.md#chat-with-g1)
+[本地视觉模型](docs/g1.md#local-vision-chat-on-apple-silicon) · [通过 Codex CLI 接入 Astra](docs/g1.md#astra-via-codex-cli) · [交互指南](docs/g1.md#chat-with-g1)
 
 ## 同一间厨房，三条不同的指令
 
@@ -65,36 +74,37 @@ python -m hua.g1 chat --limit 40
 
 > Take the beverage can from the dining table and put it on the upper shelf of the pantry rack.
 
-**复现上方厨房三段视频中间的那一场。** 默认演示 S1-A-T5 从原始起点出发，G1 走到餐桌前，夹起饮料罐，转身走到储物架前，放上层后撤手。MuJoCo 根据保存的 25 轮决策重新仿真。仓库自带厨房场景、G1 和 Stable-1000 权重，无需模型账号。
+默认演示复现上方厨房视频中间的那一场。仓库自带 G1、厨房场景和 Stable-1000 权重。MuJoCo 从初始状态重新仿真 S1-A-T5 的 25 轮归档决策，无需模型账号。
 
-使用 Ubuntu 24.04 系统自带的 Python 时，如果缺少虚拟环境组件，先运行 `sudo apt install python3.12-venv`。遇到 `ensurepip is not available` 报错时，安装后重新创建虚拟环境即可。
-
-在支持 EGL、安装了 Python 3.12 的 Linux 环境中，从仓库根目录运行以下命令。
+用 Python 3.12 在仓库根目录执行以下命令。[Apple Silicon](MAC_HANDOFF.md) 请使用原生 arm64 Python。Ubuntu 24.04 系统 Python 缺少 `ensurepip` 时，先安装 `python3.12-venv`。
 
 ```sh
 python3.12 -m venv .venv
 . .venv/bin/activate
 python -m pip install '.[g1]'
-export MUJOCO_GL=egl
+case "$(uname -s)" in
+    Darwin) unset MUJOCO_GL PYOPENGL_PLATFORM ;;
+    Linux) export MUJOCO_GL=egl ;;
+esac
 python -m hua.g1 check
 python -m hua.g1 demo --viewer
 ```
 
-打开[实时窗口](docs/g1.md#live-viewer)，点击**开始**观看完整的 82.5 秒仿真，或用**单步执行**逐轮查看模型看到的画面和给出的动作。靠近红罐时可以切到手部特写。也可以[导出 MP4](docs/g1.md#run-a-complete-episode)。
+打开[实时窗口](docs/g1.md#live-viewer)，点击 **Start** 观看 82.5 秒的完整回放，或用 **Step** 逐轮查看决策。抓取时可以切到手部特写，也可以[导出 MP4](docs/g1.md#run-a-complete-episode)。
 
-**接入自己的模型。** 按[模型接入指南](docs/g1.md#drive-the-same-body-with-a-new-provider) 设置 `HUA_CHAT_URL`、`HUA_CHAT_MODEL` 和可选的 `HUA_CHAT_KEY`。下方命令会重置厨房、机器人和记忆，由你的模型从第一帧开始自主决策。
+| 接下来可以尝试 | 命令 |
+| --- | --- |
+| [配置 HUA-5P](docs/anchor.md#setup) 后复现同一任务 | `python -m hua.g1 demo --controller hua-5p --viewer` |
+| 让[自己的模型](docs/g1.md#drive-the-same-body-with-a-new-provider)重新完成厨房任务 | `python -m hua.g1 run --viewer --limit 40` |
+| 打开[键鼠控制台](docs/skydive.md)和只读跟随视角 | `python -m hua.g1 skydive --spectator` |
 
-```sh
-python -m hua.g1 run --viewer --limit 40
-```
-
-**选择控制器。** G1 默认使用 HUA-Motion。[安装 Anchor 1](docs/anchor.md#setup) 后，运行 `python -m hua.g1 demo --controller anchor --viewer` 即可用它复现同一项厨房任务。`run` 和 `chat` 也支持 `--controller anchor`。
+你或能操作电脑的智能体可以根据三路 RGB 和本体反馈，在控制台输入数值动作。去掉 `--spectator` 即可使用单窗口。控制台本身不调用模型。
 
 ## System 2 → System 0
 
-![模型观察环境、选择数值动作，身体执行后返回反馈。任务结束后独立验收。](docs/media/architecture-zh.svg)
+![HUA-Motion 和 HUA-5P 将模型决策传给底层控制器，执行后返回新观测。](docs/media/architecture-zh.svg)
 
-使用 HUA-Motion 时，[Agent](hua/agent.py) 直接将模型生成的相对位移、手部位姿和抓握指令交给[行走、逆运动学与手部控制器](docs/g1.md#control-path)。模型依靠 RGB、本体反馈与近期动作持续决策，无需训练任务专用 VLA。
+模型根据 RGB、相机标定、本体状态和近期动作自主拆解任务、计算数值目标。HUA Harness 校验指令并返回执行反馈，底层控制器跟踪目标、维持平衡。整个闭环无需训练任务专用 VLA。任务结束后，通过独立物理回放验收结果。
 
 ---
 

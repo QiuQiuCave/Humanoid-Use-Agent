@@ -66,6 +66,11 @@ class ForwardBrake:
 class Mobile:
     """Use the same actor at every tick, including during arm movements."""
 
+    # Only an interactive session installs these hooks. Autonomous runs retain
+    # the original command schedule and segment semantics.
+    allow_tail = None
+    operator_move = None
+
     def __init__(self, policy, sensors, transition, *, predictive_forward=True):
         self.policy, self.sensors, self.transition = policy, sensors, transition
         self.predictive_forward = predictive_forward
@@ -142,6 +147,8 @@ class Mobile:
         return True
 
     def move(self, base, desired):
+        if self.operator_move and self.operator_move(self, base, desired):
+            return
         # Desired displacement originates in the action packet. Only relative
         # body odometry is used to close the loop outside the actor.
         ticks = max(
@@ -175,7 +182,7 @@ class Mobile:
         r = self.r
         self.sync(self.sensors())
         start = np.linalg.inv(r.base()) @ r.tcp()
-        for action, points in plan:
+        for index, (action, points) in enumerate(plan):
             count = 0
             # Base motion changes the IK solution. Measure the actual clipping
             # separately from the nominal fixed-pelvis preflight.
@@ -206,5 +213,11 @@ class Mobile:
                 }
             )
             if count < action.ticks or samples.last_clipped or action.limit:
+                break
+            if (
+                self.allow_tail
+                and index + 1 < len(plan)
+                and (info.get("status") or not self.allow_tail(start, requested, actual))
+            ):
                 break
             start = action.tcp

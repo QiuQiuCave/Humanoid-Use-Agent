@@ -2,30 +2,12 @@ cff-version: 1.2.0
 message: "If you use HUA in your research, please cite this software."
 type: software
 title: "Humanoid-Use Agent (HUA)"
-version: "0.2.0"
+version: "0.3.0"
 authors:
   - given-names: "Ziyu"
     family-names: "Qiu"
     affiliation: "The University of Hong Kong"
     email: "qiuziyu666@gmail.com"
-  - given-names: "Ziyan"
-    family-names: "Wang"
-    affiliation: "The University of Hong Kong"
-  - given-names: "Zhenxuan"
-    family-names: "Ma"
-    affiliation: "Tsinghua University"
-  - given-names: "Haochen"
-    family-names: "Niu"
-    affiliation: "Shanghai Jiao Tong University"
-  - given-names: "Zuxing"
-    family-names: "Lu"
-    affiliation: "Tsinghua University"
-  - given-names: "Feihong"
-    family-names: "Zhang"
-    affiliation: "Tsinghua University"
-  - given-names: "Yao"
-    family-names: "Lyu"
-    affiliation: "Tsinghua University"
   - given-names: "Xintao"
     family-names: "Yan"
     affiliation: "The University of Hong Kong"
@@ -36,4 +18,4 @@ keywords:
   - multimodal agents
   - mobile manipulation
   - zero-shot
-abstract: "HUA connects a multimodal model to humanoid locomotion, arm inverse kinematics and hand control through a shared numerical action interface. The software includes a G1 simulation and two-body decision traces."
+abstract: "Humanoid-Use Agent (HUA) lets a multimodal model use visual and proprioceptive feedback to generate numerical body commands. HUA-Motion specifies base and hand motions. HUA-5P coordinates pelvis, wrist and ankle poses. The software includes a G1 simulation and two-body decision traces."

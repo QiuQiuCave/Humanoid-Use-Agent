@@ -5,6 +5,7 @@ import json
 import numpy as np
 from scipy.spatial.transform import Rotation as R
 
+from ..arm import CLOSE_M
 from ..assets import POLICY_REL, assets_root
 from ..kitchen import kitchen
 from ..model import CLOSED_SLIDE_M, OPEN_M, slide
@@ -32,6 +33,7 @@ class DirectAnchor:
         self.prev = self.ref.copy()
         self.before = None
         self.grip = 0
+        self.left_slide = slide(OPEN_M)
         self.adjust = np.zeros((2, 6))
         self.torques = []
         self.states = [self.data.qpos.copy()]
@@ -95,7 +97,7 @@ class DirectAnchor:
         joints, raw, token, _, _ = self.controller.step(
             measured[0], omega, q[:29], dq[:29], feed[:, :, :3], feed[:, :, 3:]
         )
-        g = slide(0.0 if self.grip else OPEN_M)
+        g = self.left_slide
         now = (np.r_[joints, g, g, slide(OPEN_M), slide(OPEN_M)], self.kp, self.kd)
         self.plant.transition(self.before or now, now)
         self.logs.append((desired, feed, measured, now[0], raw, token))
@@ -106,8 +108,18 @@ class DirectAnchor:
     def ms(self):
         return self.ticks * 20
 
-    def hold(self, n, *, trim=True):
+    def hold(self, n, *, trim=True, grip=None):
+        if grip is not None:
+            self.grip = grip
+            # Zero endpoint speed and acceleration limit overshoot at full closure.
+            # Use the previous command, so holding an object keeps the closing effort.
+            start = self.left_slide
+            goal = slide(CLOSE_M if grip else OPEN_M)
         for i in range(n):
+            if grip is not None:
+                t = min(1.0, (i + 1) / (HZ / 2))
+                u = t**3 * (10 - 15 * t + 6 * t**2)
+                self.left_slide = start + (goal - start) * u
             self._tick(np.stack([self.prev] + [self.ref] * 4), trim and i >= 9)
             self.prev = self.ref
 
@@ -123,8 +135,7 @@ class DirectAnchor:
         self.hold(78 if path.steps == 0 else 46)
         if path.grip != self.grip:
             at = self.ms
-            self.grip = path.grip
-            self.hold(32)
+            self.hold(32, grip=path.grip)
             return at
         return None
 

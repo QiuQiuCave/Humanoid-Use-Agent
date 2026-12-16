@@ -1,6 +1,7 @@
 """Offline G1 spectator cameras. Only recorded joint and base poses are rendered."""
 
 import json
+import shutil
 import subprocess
 import textwrap
 from pathlib import Path
@@ -12,6 +13,17 @@ import numpy as np
 from .room import room
 
 WIDTH, HEIGHT, FPS = 960, 540, 25
+
+
+def _ffmpeg():
+    executable = shutil.which("ffmpeg")
+    if executable:
+        return executable
+    try:
+        from imageio_ffmpeg import get_ffmpeg_exe
+    except ImportError as exc:
+        raise RuntimeError("Video export requires FFmpeg or the imageio-ffmpeg package") from exc
+    return get_ffmpeg_exe()
 
 
 def _camera_path(model, data, poses, hand):
@@ -113,7 +125,7 @@ def render(folder: Path, output: Path, *, view: str = "follow") -> None:
             header, overlay = _caption(scene["task"], directory)
             height -= header
         command = [
-            "ffmpeg",
+            _ffmpeg(),
             "-nostdin",
             "-loglevel",
             "error",

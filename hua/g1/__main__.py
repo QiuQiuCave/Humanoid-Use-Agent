@@ -10,6 +10,14 @@ from secrets import token_hex
 
 from .live import LiveViewer, add_viewer_options, configure_renderer
 
+# Map public interface names to stable execution and recording identifiers.
+_CONTROLLERS = {
+    "hua-motion": "motion",
+    "hua-5p": "anchor",
+    "motion": "motion",
+    "anchor": "anchor",
+}
+
 
 def factory(path):
     module, sep, name = path.partition(":")
@@ -28,16 +36,51 @@ def main():
     demo = sub.add_parser("demo", help="run offline with archived model decisions")
     live = sub.add_parser("run", help="run a user-selected provider in the same room")
     chat = sub.add_parser("chat", help="give G1 successive tasks from the live browser")
-    for command in (assets, demo, live, chat):
+    console = sub.add_parser(
+        "skydive", help="control G1 directly from the browser, without a provider"
+    )
+    add_viewer_options(console, always_on=True, default_port=0)
+    console.add_argument(
+        "--operator",
+        choices=("human", "automation", "skydive"),
+        default="human",
+        help="record who operates the keyboard (metadata only)",
+    )
+    console.add_argument("--task", help="display and log a custom English instruction")
+    console.add_argument("--output", type=Path, help="new session directory")
+    console.add_argument("--no-sequences", action="store_true", help="only allow single commands")
+    console.add_argument(
+        "--spectator",
+        nargs="?",
+        type=int,
+        const=2,
+        metavar="SCREEN",
+        help="open a read-only front follow view (Mac display number, default 2)",
+    )
+    for command in (assets, demo, live, chat, console):
         command.add_argument(
             "--controller",
-            choices=("motion", "anchor"),
-            default="motion",
-            help="HUA-Motion (default) or Anchor 1 five-point control",
+            type=str.lower,
+            choices=tuple(_CONTROLLERS),
+            default="hua-motion",
+            help="HUA-Motion (default) or HUA-5P (Anchor 1 backend)",
         )
     add_viewer_options(chat)
     chat.set_defaults(viewer=True)
-    chat.add_argument("--provider", default="hua.chat:Chat", help="Python module:factory")
+    source = chat.add_mutually_exclusive_group()
+    source.add_argument("--provider", default="hua.chat:Chat", help="Python module:factory")
+    source.add_argument(
+        "--astra",
+        action="store_const",
+        const="hua.astra:Astra",
+        dest="provider",
+        help="use GPT-6.3 Astra through Codex CLI (online, requires --limit)",
+    )
+    source.add_argument(
+        "--replay",
+        action="store_true",
+        help="offline S1-A-T5 chat: pick up the red can, then put it on the upper shelf",
+    )
     chat.add_argument(
         "--limit", type=int, help="total requests across tasks and scene resets (default 40)"
     )
@@ -66,8 +109,17 @@ def main():
     report.add_argument("folder", type=Path)
     report.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    if hasattr(args, "controller"):
+        args.controller = _CONTROLLERS[args.controller]
+    if args.mode == "skydive" and args.spectator is not None and args.spectator < 1:
+        parser.error("--spectator requires a positive display number")
+    if args.mode in ("chat", "run"):
+        if args.provider == "hua.astra:Astra" and args.limit is None:
+            parser.error("Astra requires --limit with the authorized request count")
+        if args.limit is not None and args.limit < 1:
+            parser.error("--limit must be positive")
     configure_renderer(args)
-    if args.mode == "demo":
+    if args.mode in ("demo", "skydive") or getattr(args, "replay", False):
         # Match the recording's IK solve before NumPy loads. Respect explicit overrides.
         os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     from .assets import verify_assets
@@ -79,14 +131,12 @@ def main():
             from importlib.util import find_spec
 
             if find_spec("scipy") is None:
-                parser.error(
-                    "Anchor 1 requires the g1 and anchor extras: pip install '.[g1,anchor]'"
-                )
+                parser.error("HUA-5P requires the g1 and anchor extras: pip install '.[g1,anchor]'")
             from .anchor.assets import root
             from .anchor.bridge import open_anchor
 
             if getattr(args, "scene", "kitchen") != "kitchen":
-                parser.error("Anchor 1 supports --scene kitchen")
+                parser.error("Use --scene kitchen for HUA-5P")
         if args.mode == "check":
             from .kitchen import kitchen
 
@@ -97,9 +147,11 @@ def main():
                 from .anchor import five_point
 
                 with TemporaryDirectory() as tmp, open_anchor(root(), Path(tmp) / "check.log"):
-                    print(f"Anchor 1 CPU ready at {five_point.HZ} Hz. G1 kitchen compiled.")
+                    print(
+                        f"HUA-5P · Anchor 1 CPU ready at {five_point.HZ} Hz. G1 kitchen compiled."
+                    )
             else:
-                print("Stable-1000 and G1 assets verified. S1-A-T5 kitchen compiled.")
+                print("HUA-Motion · Stable-1000 and G1 assets verified. S1-A-T5 kitchen compiled.")
             return
         if args.mode == "video":
             from .video import render
@@ -120,6 +172,11 @@ def main():
 
             print(json.dumps(verify_episode(args.folder), indent=2))
             return
+        if args.mode == "skydive":
+            from .skydive import serve
+
+            serve(args)
+            return
         if anchor:
             from .anchor.episode import demo as replay_demo
             from .anchor.episode import simulate
@@ -139,9 +196,12 @@ def main():
                 from .dialogue_body import open_body
 
             limit = 40 if args.limit is None else args.limit
-            if limit < 1:
-                parser.error("--limit must be positive")
-            provider = factory(args.provider)
+            if args.replay:
+                from .offline_chat import KitchenReplay
+
+                provider = KitchenReplay()
+            else:
+                provider = factory(args.provider)
             print(f"Session directory: {args.output}", flush=True)
             with ChatViewer(args) as viewer:
                 result = converse(viewer, provider, args.output, limit=limit, open_body=open_body)
