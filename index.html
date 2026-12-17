@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HUA: Towards General-Purpose Humanoid-Use Agents</title>
+<meta name="author" content="Ziyu Qiu">
+<meta name="author" content="Xintao Yan">
+<meta name="description" content="Zero-Shot Whole-Body Loco-Manipulation Across Embodiments, Tasks, and Environments">
+<link rel="canonical" href="https://qiuqiucave.github.io/Humanoid-Use-Agent/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://qiuqiucave.github.io/Humanoid-Use-Agent/">
+<meta property="og:image" content="https://qiuqiucave.github.io/Humanoid-Use-Agent/assets/v3/hero.jpg">
+<meta property="og:description" content="Zero-Shot Whole-Body Loco-Manipulation Across Embodiments, Tasks, and Environments">
+<meta property="og:title" content="HUA: Towards General-Purpose Humanoid-Use Agents">
+<link rel="icon" href="assets/v3/mark.svg">
+<link rel="preload" as="image" href="assets/v3/hero.jpg">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/kitchen.css">
+<script defer src="js/kitchen-data.js"></script>
+<script defer src="js/kitchen.js"></script>
+<script defer src="js/anchor-points.js"></script>
+<script>try{document.documentElement.lang=(new URLSearchParams(location.search).get('lang')||localStorage.getItem('huaLang'))==='zh'?'zh':'en'}catch(e){}</script>
+<script defer src="js/site.js"></script>
+</head><body class="home" id="top">
+<a class="skip" href="#content"><span lang="en">Skip to content</span><span lang="zh">跳到正文</span></a>
+<header class="mast"><div class="wrap bar"><a href="#top" class="brand" aria-label="Humanoid-Use Agent"><svg viewBox="0 0 38 36" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M7 2h8L9 34H1zm16 0h8l-3 12h8l-2 8h-8l-2 12h-8l2-12h-6l2-8h6z"/></svg>HUA</a>
+<nav id="nav" aria-label="HUA"><a href="#demos"><span lang="en">Demos</span><span lang="zh">演示</span></a><a href="#method"><span lang="en">Method</span><span lang="zh">方法</span></a><a href="#reflect"><span lang="en">Experience</span><span lang="zh">经验</span></a><a href="#controllers"><span lang="en">Interfaces</span><span lang="zh">身体接口</span></a><a href="#fetchman">FetchMan</a><a href="#benchmark">HUA-Bench</a><a class="repo" href="https://github.com/QiuQiuCave/Humanoid-Use-Agent" target="_blank" rel="noopener">GitHub ↗</a></nav>
+<button id="language" type="button"><span lang="en">中文</span><span lang="zh">EN</span></button>
+<button id="menu" aria-controls="nav" aria-expanded="false" aria-label="Menu"><i></i><i></i></button></div></header>
+<main id="content"><section class="splash sync">
+<video muted playsinline loop preload="none" poster="assets/v3/hero.jpg" data-src="assets/v3/hero.mp4" data-lite="assets/v3/hero-lite.mp4" aria-label="G1 and R2 performing tasks across a mosaic of simulated rooms"></video>
+<div class="wrap hero-inner">
+<div class="headline">
+<h1><span class="wordmark"><span class="word-text">HUA:</span>
+<svg viewBox="0 0 358 114" fill="currentColor" aria-hidden="true" focusable="false">
+<path d="M0 0h30v43h32l-8 26H30v43H0zM78 0h30v112H78V69H61l8-26h9z"/>
+<path d="M120 0h30v63c0 16 8 24 24 24s24-8 24-24V0h30v64c0 33-20 50-54 50s-54-17-54-50z"/>
+<path fill-rule="evenodd" d="M228 112 272 0h41l45 112h-33l-7.5-20h-50l-7.5 20zM276 68h33l-16.5-44z"/>
+</svg></span>
+<span class="paper-name"><span lang="en">Towards General-Purpose <br>Humanoid-Use Agents</span><span lang="zh">迈向通用人形机器人智能体</span></span></h1>
+<p><em>Zero-Shot</em> <span class="paper-scope"><span lang="en">Whole-Body Loco-Manipulation <br>Across Embodiments, Tasks, and Environments</span><span lang="zh">跨本体、跨任务、跨环境的<br>零样本全身移动操作</span></span></p>
+<div class="byline"><span class="authors"><span>Ziyu Qiu <em>et al.</em> <b>·</b> <span title="Corresponding author">Xintao Yan<svg class="mail-mark" role="img" aria-label="Corresponding author" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="1.1" y="1.6" width="17.8" height="12.8" rx="1.8"/><path d="M2 3l8 6 8-6"/></svg></span></span></span><span class="affiliations"><span class="school" title="The University of Hong Kong"><span class="seal"><img src="assets/v3/crests/hku-seal.png" alt=""></span>HKU</span></span></div>
+</div>
+<div class="bottom"><a href="#bodies"><span>↓</span><span lang="en">See it in action</span><span lang="zh">看它如何行动</span></a><div class="hero-play"><small>MuJoCo</small><button class="toggle" type="button" aria-label="Play"><i></i></button></div></div>
+</div></section><section class="chapter wrap" id="bodies">
+<div class="eyebrow"><b>01</b><span lang="en">Cross-embodiment</span><span lang="zh">跨本体</span></div>
+<h2><span lang="en">One Agent. One Prompt. <br>Different Bodies.</span><span lang="zh">同一个智能体，同一句指令。<br>两副身体。</span></h2>
+<blockquote>“<span lang="en">Move the drink carton on the sorting table next to the plastic bottle. Leave the plastic bottle where it is.</span><span lang="zh">把分拣台上的饮料纸盒移到塑料瓶旁，保持塑料瓶原位。</span>”</blockquote>
+<div class="sync"><div class="duo">
+<figure><video muted playsinline preload="none" poster="assets/v3/films/g1.jpg" data-src="assets/v3/films/g1.mp4" aria-label="G1 lifts the green carton beside the bottle"></video>
+<figcaption><div><small>Unitree G1 · <span lang="en">Parallel gripper</span><span lang="zh">平行夹爪</span></small><h3><span lang="en">Pick and place</span><span lang="zh">提起，再放下</span></h3></div><button type="button" class="full" data-run="S4-D-T6-g1-A0" data-edit="assets/v3/edits/S4-D-T6-g1-A0.mp4" data-title="S4-D-T6 · G1" aria-label="S4-D-T6 · G1 · Replay"><span aria-hidden="true">▷</span> <span lang="en">Full run</span><span lang="zh">完整回放</span> · 0:22<template><span lang="en">Move the drink carton on the sorting table next to the plastic bottle. Leave the plastic bottle where it is.</span><span lang="zh">纸盒移至瓶旁，塑料瓶不动</span><br>0:22</template></button></figcaption></figure>
+<figure><video muted playsinline preload="none" poster="assets/v3/films/r2v2.jpg" data-src="assets/v3/films/r2v2.mp4" aria-label="R2 slides the carton across the table"></video>
+<figcaption><div><small>Openmind R2 · <span lang="en">Five-finger hand</span><span lang="zh">五指手</span></small><h3><span lang="en">Push and slide</span><span lang="zh">沿桌面推移</span></h3></div><button type="button" class="full" data-run="S4-D-T6-r2v2-A0" data-edit="assets/v3/edits/S4-D-T6-r2v2-A0.mp4" data-title="S4-D-T6 · R2" aria-label="S4-D-T6 · R2 · Replay"><span aria-hidden="true">▷</span> <span lang="en">Full run</span><span lang="zh">完整回放</span> · 0:25<template><span lang="en">Move the drink carton on the sorting table next to the plastic bottle. Leave the plastic bottle where it is.</span><span lang="zh">纸盒移至瓶旁，塑料瓶不动</span><br>0:25</template></button></figcaption></figure>
+</div><div class="transport">
+<button class="toggle" type="button" aria-label="Play"><i></i></button><button type="button" class="restart" aria-label="Restart">↺</button>
+<input type="range" min="0" max="1000" value="0" aria-label="Seek"><output>0:00</output>
+<small><span lang="en">S4-D-T6 · First attempts · Both passed strict checks</span><span lang="zh">S4-D-T6 · 零样本首试 · 双机严格通过</span></small></div></div>
+<p class="line"><span lang="en">GPT-6.3 Astra sees the scene and reads each robot’s body description. With one shared system prompt and no task demonstrations, it chooses two ways to move the carton while leaving the bottle in place.</span><span lang="zh">GPT-6.3 Astra 根据相机画面和各自的身体说明选择动作。两台机器人共用一份系统提示，无需任务示范，各自用不同方式移动纸盒，让塑料瓶留在原位。</span></p></section><section class="chapter wash"><div class="wrap">
+<div class="eyebrow"><b>02</b><span lang="en">Task generalization</span><span lang="zh">跨任务</span></div>
+<h2><span lang="en">Same World. <br>Different Instructions.</span><span lang="zh">同一间厨房。<br>三条不同的指令。</span></h2>
+<p class="lead"><span lang="en">Reset the kitchen and G1 to exactly the same start. Change only the instruction. Watch where the red can goes and when G1 comes back for the carton.</span><span lang="zh">把厨房与 G1 复位到相同初态，只改变指令。看红罐被放到哪里，再看哪一次 G1 回来拿了纸盒。</span></p>
+<div class="sync"><div class="trio">
+<figure><video muted playsinline preload="none" poster="assets/v3/films/counter.jpg" data-src="assets/v3/films/counter.mp4" aria-label="G1 brings a can to the counter"></video>
+<figcaption><div><small>01 / T4</small><h3><span lang="en">Can to counter</span><span lang="zh">红罐送料理台</span></h3></div><button type="button" class="full" data-run="S1-A-T4-g1-A0" data-edit="assets/v3/edits/S1-A-T4-g1-A0.mp4" data-title="S1-A-T4 · G1" aria-label="S1-A-T4 · G1 · Replay"><span aria-hidden="true">▷</span> <span lang="en">Full run</span><span lang="zh">完整回放</span> · 1:09<template><span lang="en">Take the beverage can from the dining table and put it on the kitchen counter.</span><span lang="zh">餐桌饮料罐送至料理台</span><br>1:09</template></button></figcaption></figure>
+<figure><video muted playsinline preload="none" poster="assets/v3/films/shelf.jpg" data-src="assets/v3/films/shelf.mp4" aria-label="G1 puts a can on the upper shelf"></video>
+<figcaption><div><small>02 / T5</small><h3><span lang="en">Can to upper shelf</span><span lang="zh">红罐放上层架</span></h3></div><button type="button" class="full" data-run="S1-A-T5-g1-A0" data-edit="assets/v3/edits/S1-A-T5-g1-A0.mp4" data-title="S1-A-T5 · G1" aria-label="S1-A-T5 · G1 · Replay"><span aria-hidden="true">▷</span> <span lang="en">Full run</span><span lang="zh">完整回放</span> · 1:22<template><span lang="en">Take the beverage can from the dining table and put it on the upper shelf of the pantry rack.</span><span lang="zh">餐桌饮料罐放上高层架</span><br>1:22</template></button></figcaption></figure>
+<figure><video muted playsinline preload="none" poster="assets/v3/films/sort.jpg" data-src="assets/v3/films/sort.mp4" aria-label="G1 delivers a can, then a carton"></video>
+<figcaption><div><small>03 / T7</small><h3><span lang="en">Can to counter, carton to shelf</span><span lang="zh">红罐送料理台，纸盒上架</span></h3></div><button type="button" class="full" data-run="S1-A-T7-g1-A0" data-edit="assets/v3/edits/S1-A-T7-g1-A0.mp4" data-title="S1-A-T7 · G1" aria-label="S1-A-T7 · G1 · Replay"><span aria-hidden="true">▷</span> <span lang="en">Full run</span><span lang="zh">完整回放</span> · 2:27<template><span lang="en">Tidy up the dining table. Put the beverage can on the kitchen counter and the drink carton on the upper shelf of the pantry rack.</span><span lang="zh">罐送料理台，纸盒上架</span><br>2:27</template></button></figcaption></figure>
+</div><div class="transport">
+<button class="toggle" type="button" aria-label="Play"><i></i></button><button type="button" class="restart" aria-label="Restart">↺</button>
+<input type="range" min="0" max="1000" value="0" aria-label="Seek"><output>0:00</output>
+<small><span lang="en">S1-A · Synchronized excerpts with cuts · All three completed</span><span lang="zh">S1-A · 同步节选，含剪辑 · 三次均完成</span></small></div></div>
+</div></section><section class="chapter wrap" id="demos"><div class="eyebrow"><b>03</b><span lang="en">Across environments</span><span lang="zh">跨环境</span></div>
+<h2><span lang="en">Different Worlds.</span><span lang="zh">不同的世界。</span></h2>
+<div class="gallery"><article>
+  <button type="button" class="demo" data-run="S1-A-T5-g1-A0" data-edit="assets/v3/edits/S1-A-T5-g1-A0.mp4" data-title="S1-A-T5 · G1" aria-label="S1-A-T5 · G1 · Replay"><span class="thumb"><img src="assets/v3/S1-A-T5-g1.jpg" width="800" height="450" loading="lazy" alt=""><span class="play">▶</span><time>1:22</time></span>
+  <small>G1 · <span lang="en">Kitchen</span><span lang="zh">厨房</span> · T5</small><strong><span lang="en">Stock the upper shelf</span><span lang="zh">把红罐放上高架</span></strong><template><span lang="en">Take the beverage can from the dining table and put it on the upper shelf of the pantry rack.</span><span lang="zh">餐桌饮料罐放上高层架</span><br>1:22</template></button>
+  </article><article>
+  <button type="button" class="demo" data-run="S6-D-T6-g1-A0" data-edit="assets/v3/edits/S6-D-T6-g1-A0.mp4" data-title="S6-D-T6 · G1" aria-label="S6-D-T6 · G1 · Replay"><span class="thumb"><img src="assets/v3/S6-D-T6-g1.jpg" width="800" height="450" loading="lazy" alt=""><span class="play">▶</span><time>0:28</time></span>
+  <small>G1 · <span lang="en">Lab</span><span lang="zh">实验室</span> · T6</small><strong><span lang="en">Stand a tube next to a tin</span><span lang="zh">把样品管放到矮罐旁</span></strong><template><span lang="en">Move the sample tube on the lab bench next to the short tin. Leave the short tin where it is.</span><span lang="zh">样品管移至矮罐旁，矮罐不动</span><br>0:28</template></button>
+  </article><article>
+  <button type="button" class="demo" data-run="S4-D-T5-g1-A0" data-edit="assets/v3/edits/S4-D-T5-g1-A0.mp4" data-title="S4-D-T5 · G1" aria-label="S4-D-T5 · G1 · Replay"><span class="thumb"><img src="assets/v3/S4-D-T5-g1.jpg" width="800" height="450" loading="lazy" alt=""><span class="play">▶</span><time>1:11</time></span>
+  <small>G1 · <span lang="en">Storage room</span><span lang="zh">仓储间</span> · T5</small><strong><span lang="en">Retrieve a can from the rack</span><span lang="zh">从仓储架取下饮料罐</span></strong><template><span lang="en">Take the beverage can from the upper shelf of the storage rack and put it on the sorting table.</span><span lang="zh">从高层架取罐放到分拣台</span><br>1:11</template></button>
+  </article><article>
+  <button type="button" class="demo" data-run="S6-D-T3-r2v2-A0" data-edit="assets/v3/edits/S6-D-T3-r2v2-A0.mp4" data-title="S6-D-T3 · R2" aria-label="S6-D-T3 · R2 · Replay"><span class="thumb"><img src="assets/v3/S6-D-T3-r2v2.jpg" width="800" height="450" loading="lazy" alt=""><span class="play">▶</span><time>0:45</time></span>
+  <small>R2 · <span lang="en">Lab</span><span lang="zh">实验室</span> · T3</small><strong><span lang="en">Move the tin into the square</span><span lang="zh">将矮罐移入方框</span></strong><template><span lang="en">Move the short tin on the lab bench into the orange square on the same surface.</span><span lang="zh">矮罐移入橙色方框</span><br>0:45</template></button>
+  </article><article>
+  <button type="button" class="demo" data-run="S1-A-T7-g1-A0" data-edit="assets/v3/edits/S1-A-T7-g1-A0.mp4" data-title="S1-A-T7 · G1" aria-label="S1-A-T7 · G1 · Replay"><span class="thumb"><img src="assets/v3/S1-A-T7-g1.jpg" width="800" height="450" loading="lazy" alt=""><span class="play">▶</span><time>2:27</time></span>
+  <small>G1 · <span lang="en">Kitchen</span><span lang="zh">厨房</span> · T7</small><strong><span lang="en">Sort a can and a carton</span><span lang="zh">分两趟整理餐桌</span></strong><template><span lang="en">Tidy up the dining table. Put the beverage can on the kitchen counter and the drink carton on the upper shelf of the pantry rack.</span><span lang="zh">罐送料理台，纸盒上架</span><br>2:27</template></button>
+  </article><article>
+  <button type="button" class="demo" data-run="S4-D-T6-r2v2-A0" data-edit="assets/v3/edits/S4-D-T6-r2v2-A0.mp4" data-title="S4-D-T6 · R2" aria-label="S4-D-T6 · R2 · Replay"><span class="thumb"><img src="assets/v3/S4-D-T6-r2v2.jpg" width="800" height="450" loading="lazy" alt=""><span class="play">▶</span><time>0:25</time></span>
+  <small>R2 · <span lang="en">Storage room</span><span lang="zh">仓储间</span> · T6</small><strong><span lang="en">Slide the carton into place</span><span lang="zh">把纸盒推到瓶边</span></strong><template><span lang="en">Move the drink carton on the sorting table next to the plastic bottle. Leave the plastic bottle where it is.</span><span lang="zh">纸盒移至瓶旁，塑料瓶不动</span><br>0:25</template></button>
+  </article></div></section><section class="chapter" id="motion"><div class="wrap">
+<div class="eyebrow"><b>04</b><span lang="en">Zero-shot whole-body motion</span><span lang="zh">零样本全身动作</span></div>
+<h2><span lang="en">Beyond <em>Pick-and-Place.</em></span><span lang="zh">不止于<em>抓取与放置。</em></span></h2>
+<div class="motion-pair">
+<figure>
+  <div class="sync">
+    <video muted playsinline preload="none" poster="assets/v3/films/recovery.jpg" data-src="assets/v3/films/recovery.mp4" aria-labelledby="recovery-title" aria-describedby="recovery-story"></video>
+    <div class="transport">
+<button class="toggle" type="button" aria-label="Play"><i></i></button><button type="button" class="restart" aria-label="Restart">↺</button>
+<input type="range" min="0" max="1000" value="0" aria-label="Seek"><output>0:00</output>
+<small><span lang="en">Autonomous recovery</span><span lang="zh">自主恢复</span></small></div>
+  </div>
+  <figcaption>
+    <h3 id="recovery-title"><span lang="en">It went back for the carton.</span><span lang="zh">纸盒掉了，它自己捡了回来。</span></h3>
+    <p id="recovery-story"><span lang="en">Without another prompt, G1 turns around, bends down and picks up the carton it dropped.</span><span lang="zh">没有人追加指令。G1 转身、弯腰，抓稳纸盒后重新站起。</span></p>
+  </figcaption>
+</figure>
+<figure>
+  <div class="sync">
+    <video muted playsinline preload="none" poster="assets/v3/films/kick.jpg" data-src="assets/v3/films/kick.mp4" aria-labelledby="kick-title" aria-describedby="kick-story"></video>
+    <div class="transport">
+<button class="toggle" type="button" aria-label="Play"><i></i></button><button type="button" class="restart" aria-label="Restart">↺</button>
+<input type="range" min="0" max="1000" value="0" aria-label="Seek"><output>0:00</output>
+<small><span lang="en">Dynamic whole-body action</span><span lang="zh">动态全身动作</span></small></div>
+  </div>
+  <figcaption>
+    <h3 id="kick-title"><span lang="en">One kick. On target.</span><span lang="zh">一脚命中。</span></h3>
+    <p id="kick-story"><span lang="en">“Kick the cardboard box into the marked target area.”</span><span lang="zh">“把纸箱踢进标记的目标区。”</span></p>
+  </figcaption>
+</figure>
+</div></div></section><section class="chapter wash kt-section" id="method"><div class="wrap">
+<div class="kitchen" id="control-loop">
+  <div class="kt-intro">
+    <div><div class="eyebrow"><b>05</b><span lang="en">How it works</span><span lang="zh">工作原理</span></div>
+      <h2><span lang="en">From System&nbsp;2<br>to System&nbsp;0.</span><span lang="zh">从 System&nbsp;2<br>到 System&nbsp;0。</span></h2>
+      <div class="kt-about"><span lang="en">Astra sees the world through RGB alone. It uses body state and feedback to write each action in JSON.</span><span lang="zh">Astra 仅通过 RGB 画面感知场景，结合本体状态与执行反馈，直接用 JSON 写出下一步动作。</span></div>
+    </div>
+    <figure class="kt-architecture">
+      <div class="kt-route"><div>
+        <svg viewBox="0 0 38 38" aria-hidden="true"><rect x="3" y="7" width="32" height="24" rx="4"/><circle cx="19" cy="19" r="7"/><path d="M28 12h2M8 3h22"/></svg><strong><span lang="en">Observation</span><span lang="zh">观察</span></strong><span><span lang="en">3 RGB views</span><span lang="zh">三路 RGB</span></span>
+      </div><div>
+        <svg viewBox="0 0 38 38" aria-hidden="true"><path d="m19 3 16 9-16 9-16-9zM3 19l16 9 16-9M3 26l16 9 16-9"/></svg><strong>System 2</strong><span>GPT-6.3 Astra</span>
+      </div><div>
+        <svg viewBox="0 0 38 38" aria-hidden="true"><path d="M19 3 33 8v9q0 11-14 18Q5 28 5 17V8zM12 18l5 5 9-10"/></svg><strong>HUA Harness</strong><span><span lang="en">Check action</span><span lang="zh">动作校验</span></span>
+      </div><div>
+        <svg viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="7" r="4"/><path d="m7 24 3-10 9-1 9 1 3 10m-17-9 1 9-3 11m12-20-1 9 3 11m-11-11h8"/></svg><strong>System 0</strong><span>HUA-Motion</span>
+      </div></div>
+      <div class="kt-back kt-correct"><span><span lang="en">Rejected · revise on the same frame</span><span lang="zh">预检拦截 · 同帧修正</span></span></div>
+      <div class="kt-back kt-observe"><span><span lang="en">Executed · observe the result</span><span lang="zh">动作执行 · 获取新观测</span></span></div>
+    </figure>
+  </div>
+  <div class="kt-record" id="decisions" aria-label="Unitree G1" role="region">
+    <div class="kt-heading">
+      <div><small>Unitree G1 &nbsp; / &nbsp; <span lang="en">Kitchen</span><span lang="zh">厨房</span></small>
+      <h3><span lang="en">“Take the beverage can from the dining table and put it on the kitchen counter.”</span><span lang="zh">「把餐桌上的饮料罐拿起来，放到厨房料理台上。」</span></h3></div>
+      <button type="button" data-k="play"></button>
+    </div>
+    <div class="kt-timeline" data-k="timeline"></div>
+    <div class="kt-focus">
+      <button type="button" data-k="prev">←</button>
+      <div><b data-k="count"></b><span data-k="focus"></span></div>
+      <button type="button" data-k="next"></button>
+    </div>
+    <div class="kt-stage">
+      <div class="kt-eyes">
+        <div class="kt-label"><span lang="en">Astra’s view</span><span lang="zh">模型视野</span><span data-k="obs"></span></div>
+        <div class="kt-views"><button type="button"><img width="640" height="480" loading="lazy" alt=""><span><span lang="en">Head</span><span lang="zh">头部</span></span></button><button type="button"><img width="640" height="480" loading="lazy" alt=""><span><span lang="en">Left wrist</span><span lang="zh">左腕</span></span></button><button type="button"><img width="640" height="480" loading="lazy" alt=""><span><span lang="en">Room</span><span lang="zh">全景</span></span></button></div>
+        <div class="kt-evidence" data-k="evidence"></div>
+      </div>
+      <div class="kt-mind">
+        <div class="kt-label"><span lang="en">Astra’s action</span><span lang="zh">模型动作</span><button type="button" data-k="copy"></button></div>
+        <pre tabindex="0" class="kt-json" aria-label="Astra action JSON"><code data-k="json"></code></pre>
+        <div class="kt-result" data-k="measured" hidden>
+          <div class="kt-label"><span lang="en">Execution receipt</span><span lang="zh">执行回执</span></div>
+          <pre class="kt-json"><code data-k="actual"></code></pre>
+        </div>
+        <div class="kt-progress" data-k="intent"></div>
+      </div>
+      <div class="kt-body">
+        <div class="kt-label kt-exec-head"><span lang="en">Execution</span><span lang="zh">动作执行</span><span data-k="duration"></span></div>
+        <button class="kt-film" type="button" data-k="film">
+          <video muted playsinline preload="none" data-src="assets/v3/kitchen/motion.mp4"></video>
+          <span data-k="film-label"></span><i></i>
+        </button>
+        <div class="kt-label kt-map-head"><span lang="en">Motion trace</span><span lang="zh">运动轨迹</span><button type="button" data-k="zoom"></button></div>
+        <canvas data-k="map" role="img"></canvas>
+      </div>
+      <div class="kt-receipt" aria-live="polite" aria-atomic="true">
+        <strong data-k="status"></strong><div data-k="feedback"></div>
+        <span data-k="grip"></span>
+      </div>
+    </div>
+    <div class="kt-foot">
+      <span><span lang="en">The overhead view is reconstructed from the recorded simulation.</span><span lang="zh">俯视轨迹由仿真记录离线重建。</span></span>
+      <details data-k="raw"><summary><span lang="en">Execution receipt</span><span lang="zh">执行回执</span></summary><pre data-k="receipt"></pre></details>
+    </div>
+  </div>
+</div>
+</div></section><section class="chapter wrap reflect" id="reflect"><div class="eyebrow"><b>06</b>HUA-Reflect</div>
+<h2><span lang="en">Beyond Zero-Shot.</span><span lang="zh">超越零样本。</span></h2>
+<p class="reflect-subtitle"><span lang="en">Towards Self-Evolving Embodied Intelligence.</span><span lang="zh">迈向自我进化的具身智能。</span></p>
+<p class="lead"><span lang="en">We envision humanoid agents that learn from their own experiences and carry what they learn across tasks, environments, and bodies, even with their foundation models frozen.</span><span lang="zh">我们希望人形智能体能在与物理世界的持续交互中自主成长。即使基础模型的权重保持不变，智能体也能将积累的经验带到新任务、新环境和新的身体上。</span></p>
+<div class="sync"><div class="duo">
+<figure><video muted playsinline preload="none" poster="assets/v3/films/empty.jpg" data-src="assets/v3/films/empty.mp4" aria-label="The can ends up on a low grey rack"></video>
+<figcaption><div><small><span lang="en">Without Experience</span><span lang="zh">无经验</span></small><h3><span lang="en">The wrong rack</span><span lang="zh">错放到了灰色矮架上</span></h3></div><button type="button" class="full" data-run="S1-A-T5-g1-B4" data-edit="assets/v3/edits/S1-A-T5-g1-B4.mp4" data-title="S1-A-T5 · G1" aria-label="S1-A-T5 · G1 · Replay"><span aria-hidden="true">▷</span> <span lang="en">Full run</span><span lang="zh">完整回放</span> · 1:26<template><span lang="en">Take the beverage can from the dining table and put it on the upper shelf of the pantry rack.</span><span lang="zh">餐桌饮料罐放上高层架</span><br>1:26</template></button></figcaption></figure>
+<figure><video muted playsinline preload="none" poster="assets/v3/films/advice.jpg" data-src="assets/v3/films/advice.mp4" aria-label="The can is placed on the upper shelf"></video>
+<figcaption><div><small><span lang="en">With Experience</span><span lang="zh">有经验</span></small><h3><span lang="en">The requested upper shelf</span><span lang="zh">放到了指定的上层架</span></h3></div><button type="button" class="full" data-run="S1-A-T5-g1-B11" data-edit="assets/v3/edits/S1-A-T5-g1-B11.mp4" data-title="S1-A-T5 · G1" aria-label="S1-A-T5 · G1 · Replay"><span aria-hidden="true">▷</span> <span lang="en">Full run</span><span lang="zh">完整回放</span> · 1:22<template><span lang="en">Take the beverage can from the dining table and put it on the upper shelf of the pantry rack.</span><span lang="zh">餐桌饮料罐放上高层架</span><br>1:22</template></button></figcaption></figure>
+</div><div class="transport">
+<button class="toggle" type="button" aria-label="Play"><i></i></button><button type="button" class="restart" aria-label="Restart">↺</button>
+<input type="range" min="0" max="1000" value="0" aria-label="Seek"><output>0:00</output>
+<small><span lang="en">Unitree G1 · Final 12 seconds of each attempt</span><span lang="zh">宇树 G1 · 两次重试的最后 12 秒</span></small></div></div>
+<div class="gain"><strong>42.9% <i>→</i> 57.1%</strong><div><h3><span lang="en">+14.3 pp · Task Success Rate</span><span lang="zh">任务成功率提升 14.3 个百分点</span></h3>
+<p><span lang="en">Unitree G1 · 14 matched pairs</span><span lang="zh">宇树 G1 · 14 组配对重试</span></p></div></div>
+</section><section class="chapter wash" id="controllers"><div class="wrap">
+<div class="eyebrow"><b>07</b>HUA-Motion · HUA-5P</div>
+<h2><span lang="en">Same Agent. <br>Different Interfaces.</span><span lang="zh">同一个智能体，<br>不同的身体接口。</span></h2>
+<blockquote>“<span lang="en">Tidy up the desk. Put the beverage can on the print station and the mug on the upper shelf of the file rack.</span><span lang="zh">整理一下办公桌。把饮料罐放到打印台上，把马克杯放到文件架的上层。</span>”</blockquote>
+<div class="sync"><div class="duo">
+<figure>
+  <video muted playsinline preload="none" poster="assets/v3/films/hua-motion.jpg" data-src="assets/v3/films/hua-motion.mp4" aria-labelledby="motion-caption"></video>
+  <figcaption id="motion-caption"><h3>HUA-Motion</h3>
+  <p><span lang="en">Astra commands walking, reaching and grasping separately. HUA-Motion coordinates gait, arm IK and the gripper.</span><span lang="zh">Astra 分别下达行走、伸手和抓取指令。HUA-Motion 协调步态、手臂逆解和夹爪。</span></p></figcaption>
+</figure>
+<figure>
+  <div class="anchor-view">
+    <video muted playsinline preload="none" poster="assets/v3/films/anchor.jpg" data-src="assets/v3/films/anchor.mp4" aria-labelledby="anchor-caption"></video>
+    <svg aria-hidden="true" id="anchor-overlay" hidden><circle r="18"/><circle r="18"/><circle r="18"/><circle r="18"/><circle r="18"/></svg>
+    <button type="button" aria-pressed="true" aria-controls="anchor-overlay" hidden><span lang="en">Five points</span><span lang="zh">五点标记</span></button>
+  </div>
+  <figcaption id="anchor-caption"><h3>HUA-5P</h3>
+  <p><span lang="en">With HUA-5P, Astra sets target poses for the pelvis, both wrists and both ankles in one action. A whole-body controller tracks all five together.</span><span lang="zh">通过 HUA-5P，Astra 一次给出骨盆、双腕和双踝的目标位姿，全身控制器同时跟踪这五个目标。</span></p></figcaption>
+</figure>
+</div><div class="transport">
+<button class="toggle" type="button" aria-label="Play"><i></i></button><button type="button" class="restart" aria-label="Restart">↺</button>
+<input type="range" min="0" max="1000" value="0" aria-label="Seek"><output>0:00</output>
+<small><span lang="en">Unitree G1 · Two zero-shot successes · 2× highlights</span><span lang="zh">宇树 G1 · 零样本首试均成功 · 2 倍速节选</span></small></div></div>
+</div></section><section class="chapter" id="fetchman" aria-labelledby="fetch-title"><div class="wrap">
+<div class="eyebrow"><b>08</b><span lang="en">External benchmark</span><span lang="zh">公开基准评测</span></div>
+<h2 id="fetch-title"><span lang="en">Zero-Shot on FetchMan.</span><span lang="zh">FetchMan 零样本抓取。</span></h2>
+<p class="lead"><span lang="en">Same agent. Same prompt template. 151 object categories across 174 scenes.</span><span lang="zh">同一个智能体，同一套提示模板。评测覆盖 151 类物体、174 个场景。</span></p>
+<div class="fetch-layout">
+  <div class="sync fetch-film">
+    <video muted playsinline preload="none" poster="assets/v3/films/fetchman.jpg" data-src="assets/v3/films/fetchman.mp4" aria-labelledby="fetch-caption"></video>
+    <div class="transport">
+<button class="toggle" type="button" aria-label="Play"><i></i></button><button type="button" class="restart" aria-label="Restart">↺</button>
+<input type="range" min="0" max="1000" value="0" aria-label="Seek"><output>0:00</output>
+<small><span id="fetch-caption">G1 · Astra · HUA-5P · <span lang="en">24 scenes</span><span lang="zh">24 个场景</span></span></small></div>
+    <button type="button" class="full" aria-haspopup="dialog" data-src="assets/v3/films/fetchman-4k.mp4" data-title="HUA × FetchMan All">
+      <span lang="en">Watch in 4K</span><span lang="zh">4K 放大播放</span> <span aria-hidden="true">↗</span>
+      <template><span lang="en">24 successful pickups in 24 simulated scenes. Each clip is time-scaled to show the approach and grasp.</span><span lang="zh">精选 24 个仿真场景的成功轨迹。各片段经过变速剪辑，展示接近目标和抓取的过程。</span></template>
+    </button>
+  </div>
+  <div class="fetch-results">
+    <div class="fetch-score">75.8<span>%</span></div>
+    <h3>FetchMan All · <span lang="en">341 of 450 trials</span><span lang="zh">450 场中成功 341 场</span></h3>
+    <p class="fetch-delta"><span lang="en">+33.8 pp over the published BC + RL result</span><span lang="zh">比官方公布的 BC + RL 高 33.8 个百分点</span></p>
+    <table aria-describedby="fetch-note">
+      <thead><tr><th scope="col"><span lang="en">Success rate</span><span lang="zh">成功率</span></th><th scope="col">Bowls</th><th scope="col">All</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">FetchMan BC</th><td>62%</td><td>29%</td></tr>
+        <tr><th scope="row">FetchMan BC + RL</th><td>79%</td><td>42%</td></tr>
+        <tr><th scope="row">HUA</th><td>94.7%</td><td>75.8%</td></tr>
+      </tbody>
+    </table>
+    <p id="fetch-note"><span lang="en">FetchMan reports the BC and BC + RL baselines. HUA averages three runs on Bowls and uses one run on All.</span><span lang="zh">BC 和 BC + RL 为 FetchMan 官方公布成绩。HUA 在 Bowls 上取三轮均值，在 All 上报告单轮结果。</span></p>
+  </div>
+</div></div></section><section class="chapter" id="benchmark"><div class="wrap">
+<div class="eyebrow"><b>09</b><span lang="en">Benchmark</span><span lang="zh">评测</span></div>
+<div class="bench-title"><h2>HUA-Bench.</h2>
+<p class="coming"><span lang="en">Coming Soon</span><span lang="zh">即将推出</span></p></div>
+<img class="bench-wall" src="assets/v3/bench.svg" alt="HUA-Bench" loading="lazy" decoding="async">
+</div></section></main>
+<footer><div class="wrap"><div class="bar"><a href="#top" class="brand" aria-label="Humanoid-Use Agent"><svg viewBox="0 0 38 36" width="32" height="32" aria-hidden="true"><path fill="currentColor" d="M7 2h8L9 34H1zm16 0h8l-3 12h8l-2 8h-8l-2 12h-8l2-12h-6l2-8h6z"/></svg>HUA</a><span>Humanoid-Use Agent</span><a class="repo" href="https://github.com/QiuQiuCave/Humanoid-Use-Agent" target="_blank" rel="noopener">GitHub ↗</a></div>
+<div class="footer-row"><div class="footlinks"><a href="#demos"><span lang="en">Demos</span><span lang="zh">演示</span></a><a href="#method"><span lang="en">Method</span><span lang="zh">方法</span></a><a href="#reflect"><span lang="en">Experience</span><span lang="zh">经验</span></a><a href="#controllers"><span lang="en">Interfaces</span><span lang="zh">身体接口</span></a><a href="#fetchman">FetchMan</a><a href="#benchmark">HUA-Bench</a></div>
+<address><span class="authors"><span>Ziyu Qiu <em>et al.</em> <b>·</b> <span title="Corresponding author">Xintao Yan<svg class="mail-mark" role="img" aria-label="Corresponding author" viewBox="0 0 20 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="1.1" y="1.6" width="17.8" height="12.8" rx="1.8"/><path d="M2 3l8 6 8-6"/></svg></span></span></span><span class="affiliations"><span class="school" title="The University of Hong Kong">The University of Hong Kong</span></span>
+<span class="project-contact"><span lang="en">Project contact</span><span lang="zh">项目联系邮箱</span> <a href="mailto:qiuziyu26@connect.hku.hk">qiuziyu26@connect.hku.hk</a></span></address></div></div></footer>
+<dialog id="viewer" aria-labelledby="viewer-title"><div class="viewer-bar"><strong id="viewer-title"></strong><div id="cameras" role="group" aria-label="Camera" hidden>
+<button type="button" data-view="edit"><span lang="en">Multi-angle</span><span lang="zh">多机位</span></button>
+<button type="button" data-view="original"><span lang="en">Original camera</span><span lang="zh">原机位</span></button></div>
+<button id="close" aria-label="Close">×</button></div>
+<div id="screen"></div><p id="context"></p></dialog>
+</body></html>
