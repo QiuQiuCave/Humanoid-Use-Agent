@@ -27,17 +27,31 @@ def render_simulation(folder: Path) -> str:
 
     score = verify_episode(folder)
     scene = json.loads((folder / "scene.json").read_bytes())
+    controller = scene.get("controller", "motion")
+    replay_source = None
+    if controller == "sonic":
+        replay_source = json.loads((folder / "summary.json").read_bytes()).get("replay_source")
     return _page(
         {"g1": folder / "public/trace.json"},
         folder / "public/media",
         movie_paths={"video": folder / "replay.mp4", "hand": folder / "hand.mp4"},
         score=score,
-        controller=scene.get("controller", "motion"),
-        verified_prompts=folder / "public" if scene.get("controller") == "anchor" else None,
+        controller=controller,
+        replay_source=replay_source,
+        verified_prompts=folder / "public" if controller in ("anchor", "sonic") else None,
     )
 
 
-def _page(inputs, media, *, movie_paths=None, score=None, controller=None, verified_prompts=None):
+def _page(
+    inputs,
+    media,
+    *,
+    movie_paths=None,
+    score=None,
+    controller=None,
+    replay_source=None,
+    verified_prompts=None,
+):
     traces = {}
     images = {}
     videos = {}
@@ -95,6 +109,7 @@ def _page(inputs, media, *, movie_paths=None, score=None, controller=None, verif
             "videos": videos,
             "score": score,
             "controller": controller,
+            "replay_source": replay_source,
         },
         ensure_ascii=False,
         allow_nan=False,

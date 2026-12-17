@@ -73,7 +73,8 @@ pre{margin:6px 0;overflow:auto;max-height:270px;background:#f2f5f4;padding:12px;
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-const {traces, images, videos, score, controller} = JSON.parse($("records").textContent);
+const {traces, images, videos, score, controller, replay_source} = JSON.parse($("records").textContent);
+const crossReplay = replay_source === "anchor" && controller === "sonic";
 $("records").remove();
 const media = Boolean(videos.g1), film = $("film"), cams = ["Head", "Left wrist", "Fixed side"];
 let body, rows, index, view = "video";
@@ -84,7 +85,9 @@ $("foot").textContent = (media ? "Verified prompt, reply and RGB digests. Videos
     "Text replay · prompt and reply digests verified. RGB images and videos are not bundled.") +
     " An accepted command or a finish request does not establish physical success. Each body is shown in one recorded episode.";
 if(score){
-  $("eyebrow").textContent = controller === "anchor"
+  $("eyebrow").textContent = controller === "sonic"
+    ? "G1 · HUA-5P · SONIC · Dex1-1"
+    : controller === "anchor"
     ? "G1 · HUA-5P · Anchor 1 · Dex1-1"
     : "G1 · HUA-Motion · Stable-1000 · Dex1-1";
   $("r2v2").hidden = true;
@@ -101,6 +104,10 @@ if(score){
     score.turn_deg.toFixed(1)+"° turned   ·   "+score.drift_mm.toFixed(2)+" mm drift";
   $("checks").textContent=JSON.stringify(score,null,2);
   $("foot").textContent="Physics verified by independent torque replay. RGB and message digests verified.";
+  if(crossReplay){
+    $("eyebrow").textContent = "G1 · HUA-5P · Anchor 1 decisions → SONIC replay";
+    $("note").textContent = "Video, RGB and reconstructed inputs come from this SONIC run. Replies and progress come from the original Anchor 1 recording. No model was called during replay.";
+  }
 }
 function response(t) {
   if (t.result==="rejected" && t.error==="format") return {action:{type:"invalid"},evidence:"Malformed response",progress:"See the original reply."};
@@ -109,7 +116,7 @@ function response(t) {
 function pressed(id, value){ $(id).setAttribute("aria-pressed", String(value)); }
 function message(t){
   if(t.result === "rejected") return "Rejected before motion · " + t.error + ". No new frame.";
-  if(t.result === "finish") return "Model requested completion. Physical evaluation is separate.";
+  if(t.result === "finish") return crossReplay ? "Recorded finish. See the physical checks for this replay." : "Model requested completion. Physical evaluation is separate.";
   if(t.result === "abort") return "Model stopped the episode.";
   return "Command accepted. Inspect the following observation for its effect.";
 }

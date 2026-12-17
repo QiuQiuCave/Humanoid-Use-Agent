@@ -13,7 +13,6 @@ from .. import kitchen_eval
 from ..kitchen import SEED
 from ..runtime import Recording, save
 from .body import open_body
-from .prompt import SYSTEM
 
 
 def reference():
@@ -46,14 +45,26 @@ def _comparison(folder, doc):
         }
 
 
-def demo(output, *, scene="kitchen", viewer=None):
+def demo(output, *, scene="kitchen", viewer=None, backend="anchor"):
     provider = AnchorReplay()
-    return simulate(provider, output, task=provider.data["task"], scene=scene, viewer=viewer)
+    return simulate(
+        provider, output, task=provider.data["task"], scene=scene, viewer=viewer, backend=backend
+    )
 
 
-def simulate(provider, output, *, task=None, limit=40, seed=None, scene="kitchen", viewer=None):
+def simulate(
+    provider,
+    output,
+    *,
+    task=None,
+    limit=40,
+    seed=None,
+    scene="kitchen",
+    viewer=None,
+    backend="anchor",
+):
     if scene != "kitchen" or (seed is not None and (type(seed) is not int or seed != SEED)):
-        raise ValueError(f"Anchor 1 supports the G1 kitchen (seed {SEED})")
+        raise ValueError(f"HUA-5P supports the G1 kitchen (seed {SEED})")
     task = kitchen_eval.TASK if task is None else task
     if not isinstance(task, str) or not task.strip() or type(limit) is not int or limit < 1:
         raise ValueError("expected an instruction and a positive decision budget")
@@ -67,7 +78,9 @@ def simulate(provider, output, *, task=None, limit=40, seed=None, scene="kitchen
         "python": platform.python_version(),
         "versions": {k: version(k) for k in ("numpy", "mujoco", "scipy")},
     }
-    with open_body(viewer, output, metadata=metadata) as body:
+    if backend == "sonic":
+        metadata["versions"]["onnxruntime"] = version("onnxruntime")
+    with open_body(viewer, output, metadata=metadata, backend=backend) as body:
         sim = body.sim
         if viewer:
             viewer.start(
@@ -78,7 +91,7 @@ def simulate(provider, output, *, task=None, limit=40, seed=None, scene="kitchen
                 limit=limit,
                 recorded=recorded,
             )
-        recorder = Recording(output, provider, sim, task, limit, system=SYSTEM)
+        recorder = Recording(output, provider, sim, task, limit, system=body.decisions.system)
         outcome = "interrupted"
         try:
             body.warmup()
@@ -101,7 +114,7 @@ def simulate(provider, output, *, task=None, limit=40, seed=None, scene="kitchen
             (output / "outcome.txt").write_text(outcome, encoding="utf-8")
             turns = recorder.trace["turns"]
             summary = {
-                "controller": "anchor",
+                "controller": backend,
                 "outcome": outcome,
                 "requests": len(turns),
                 "model_calls": 0 if recorded else len(turns),
@@ -117,7 +130,9 @@ def simulate(provider, output, *, task=None, limit=40, seed=None, scene="kitchen
             strict=report["passed"],
             checks_passed=sum(report["checks"].values()),
         )
-    if recorded:
+    if recorded and backend == "sonic":
+        summary["replay_source"] = "anchor"
+    elif recorded:
         matches = _comparison(output, provider.data)
         save(output / "comparison.json", matches)
         summary["matches_recording"] = all(matches.values())

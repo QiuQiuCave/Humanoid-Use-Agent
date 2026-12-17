@@ -12,7 +12,8 @@ async function check(browser) {
   const initial = await get();
   assert.equal(initial.operator, 'automation');
   assert.equal(initial.history.length, 0);
-  const anchor = initial.controller === 'anchor';
+  const fivePoint = ['anchor', 'sonic'].includes(initial.controller);
+  assert.equal(initial.capabilities.right_wrist, fivePoint);
   const p = await browser.newPage({viewport:{width:1440, height:900}, locale:'en-US'});
   const errors = [], posts = [], frames = new Set();
   p.on('pageerror', e => errors.push(e.message));
@@ -66,6 +67,7 @@ async function check(browser) {
     }
     const row = q.history.at(-1);
     console.log(text,q.status,q.state_version,q.ms,row?.detail,row?.delta,row?.error,Date.now()-start+'ms');
+    if (typeof expected === 'function') expected = expected(row);
     assert.equal(q.status,expected);
     await status(expected);
     assert.equal(q.frame_ms,q.ms);
@@ -86,11 +88,22 @@ async function check(browser) {
       assert.notEqual((await get()).session,old);
     } else await status('CLOSED');
   };
-  if (anchor) {
-    await submit('F10');
-    await submit('T-15');
-    await submit('L 2 0 0');
-    await submit('R 0 0 2 0 5 0');
+  if (fivePoint) {
+    // Test the console's error reporting when a tracker misses a target.
+    // Anchor 1 retains its original READY assertions for all four commands.
+    const sonic = initial.controller === 'sonic';
+    const tracking = (tolerance, reason) => !sonic ? 'READY' : row => {
+      const [miss, angle = 0] = row.error.split(' · ').map(parseFloat);
+      assert(Number.isFinite(miss) && Number.isFinite(angle));
+      if (miss <= tolerance && angle <= 3) return 'READY';
+      assert.equal(row.detail, reason);
+      return 'PARTIAL';
+    };
+    const walk = await submit(sonic ? 'F50' : 'F10', tracking(30, 'Base off target'));
+    if (sonic) assert(walk.readings.base[0] - s.readings.base[0] > 30);
+    await submit('T-15', tracking(3, 'Turn off target'));
+    await submit('L 2 0 0', tracking(5, 'Wrist off target'));
+    await submit('R 0 0 2 0 5 0', tracking(5, 'Wrist off target'));
     await p.click('[data-hand="R"]');
     await p.click('[data-mode="jog"]');
     assert(await p.locator('[data-key="c"]').isDisabled());

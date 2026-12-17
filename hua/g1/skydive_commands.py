@@ -94,21 +94,21 @@ def jog(key: str, step: int, hand: str) -> str:
 
 
 def capabilities(controller: str, *, standing_z: float | None = None) -> dict:
-    if controller not in ("motion", "anchor"):
+    if controller not in ("motion", "anchor", "sonic"):
         raise ValueError("Unknown controller")
-    anchor = controller == "anchor"
+    five_point = controller != "motion"
     if standing_z is None:
         standing_z = 0.757  # G1 nominal initial pelvis height, replaced at observation time.
     return {
-        "frame": "reference ground" if anchor else "base_at_obs",
+        "frame": "reference ground" if five_point else "base_at_obs",
         "left_wrist": True,
         "left_grip": True,
-        "right_wrist": anchor,
+        "right_wrist": five_point,
         "right_grip": False,
-        "forward_cm": 250 if anchor else 50,
-        "adjust_cm": 250 if anchor else 15,
-        "turn_deg": 95 if anchor else 90,
-        "squat_cm": round(100 * (standing_z - _ANCHOR_MIN_Z), 6) if anchor else 20.6,
+        "forward_cm": 250 if five_point else 50,
+        "adjust_cm": 250 if five_point else 15,
+        "turn_deg": 95 if five_point else 90,
+        "squat_cm": round(100 * (standing_z - _ANCHOR_MIN_Z), 6) if five_point else 20.6,
     }
 
 
@@ -238,7 +238,7 @@ def build_action(
     version = observation.get("state_version")
     if type(version) is not int or version < 1:
         raise ValueError("Missing or invalid observation version")
-    if controller == "anchor" and standing_z is None and command.op == "S":
+    if controller != "motion" and standing_z is None and command.op == "S":
         standing_z = observation["reference"]["pelvis"][2] + squat_m
     _check(command, capabilities(controller, standing_z=standing_z))
     if command.op == "END":

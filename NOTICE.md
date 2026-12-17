@@ -27,3 +27,7 @@ The HKU seal and the archived graphics in `docs/media/` include marks belonging 
 The HUA-5P backend uses [Archon Robotics Anchor 1](https://github.com/ArchonRobotics/anchor/tree/6d8f0db5fec4d8196706e3183ef208bf4c934307). The external installation retains the upstream LICENSE, NOTICE and third-party notices. Archon Robotics' original software is Apache-2.0. Its contributions to the [anchor_1_release_v0 policy weights and model-specific deployment metadata](https://huggingface.co/ArchonRobotics/anchor) are covered by [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/). Other contributors' terms continue to apply. See the upstream [NOTICE](https://github.com/ArchonRobotics/anchor/blob/6d8f0db5fec4d8196706e3183ef208bf4c934307/NOTICE).
 
 The user-initiated setup fetches the upstream sources, model package, Microsoft ONNX Runtime 1.16.3 (MIT, with its third-party notices) and nlohmann/json 3.11.3 (MIT). HUA distributes the adapter and 14 recorded HUA model replies. The third-party downloads, model weights and compiled CPU tracker live outside the HUA distribution.
+
+## Optional SONIC execution
+
+The HUA-5P adapter follows the G1 observation layout, joint order and motor parameters in NVIDIA’s [GR00T-WholeBodyControl](https://github.com/NVlabs/GR00T-WholeBodyControl/tree/1e1ec4f5f27e6c3e03048f693bd7c60cce04afda/gear_sonic_deploy). The encoder, decoder and observation configuration are obtained separately from [NVIDIA GEAR-SONIC](https://huggingface.co/nvidia/GEAR-SONIC) under the upstream terms.

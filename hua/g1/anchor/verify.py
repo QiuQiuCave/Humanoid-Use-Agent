@@ -12,13 +12,13 @@ from ..kitchen import SEED
 from .bridge import CHECKPOINT
 from .episode import AnchorReplay, _comparison, _digests
 from .five_point import Frame, packet
-from .prompt import SYSTEM
+from .prompt import system_for
 from .protocol import Decisions
 
 
 def _check(condition, message):
     if not condition:
-        raise ValueError(f"Anchor verification failed: {message}")
+        raise ValueError(f"HUA-5P verification failed: {message}")
 
 
 def _check_media(public, keys):
@@ -30,11 +30,11 @@ def _check_media(public, keys):
         )
 
 
-def _verify_turns(public, log, recorded, nominal, outcome):
+def _verify_turns(public, log, recorded, nominal, outcome, backend):
     turns = log["turns"]
     budget = log["limit"]
     _check(bool(turns) and len(turns) <= budget, "empty or over budget")
-    decisions = Decisions()
+    decisions = Decisions(backend)
     ref = nominal[0]
     grip = 0
     at = kitchen_eval.WARMUP
@@ -91,24 +91,41 @@ def _verify_turns(public, log, recorded, nominal, outcome):
     return at + (kitchen_eval.WINDOW if terminal == "finish" else 0)
 
 
-def verify_anchor(folder, scene, outcome):
+def verify_five_point(folder, scene, outcome):
     public = folder / "public"
     log = json.loads((public / "trace.json").read_bytes())
     summary = json.loads((folder / "summary.json").read_bytes())
+    backend = scene["controller"]
+    _check(summary["controller"] == backend, "controller")
+    if backend == "sonic":
+        from ..sonic.assets import CHECKPOINT as SONIC_CHECKPOINT
+        from ..sonic.assets import FILES
+
+        _check(
+            scene["checkpoint"] == SONIC_CHECKPOINT and scene["sonic_files"] == FILES,
+            "SONIC checkpoint",
+        )
+    else:
+        _check(backend == "anchor" and scene["checkpoint"] == CHECKPOINT, "Anchor checkpoint")
     _check(
-        scene["checkpoint"] == CHECKPOINT and scene["scene"] == "kitchen" and scene["seed"] == SEED,
+        scene["scene"] == "kitchen" and scene["seed"] == SEED,
         "checkpoint or scene",
     )
     _check(
         log["body"] == "g1" and all(log[k] == scene[k] for k in ("limit", "task")), "configuration"
     )
-    _check((public / "system.txt").read_text() == SYSTEM, "system prompt")
+    _check((public / "system.txt").read_text() == system_for(backend), "system prompt")
     _check(_digests(folder) == summary["physics_sha256"], "physical streams")
     recorded = None
     comp = folder / "comparison.json"
     if scene["provider"] == AnchorReplay.__name__ or comp.exists():
         recorded = AnchorReplay()
         _check(log["task"] == recorded.data["task"] and log["limit"] == 40, "demo task or budget")
+    if backend == "sonic":
+        _check(not comp.exists() and "matches_recording" not in summary, "cross-backend comparison")
+        _check(summary.get("replay_source") == ("anchor" if recorded else None), "replay source")
+        _check(summary["model_calls"] == (0 if recorded else len(log["turns"])), "model calls")
+    elif recorded:
         expected = _comparison(folder, recorded.data)
         _check(
             json.loads(comp.read_bytes()) == expected
@@ -117,7 +134,7 @@ def verify_anchor(folder, scene, outcome):
         )
     with np.load(folder / "physics.npz", allow_pickle=False) as data:
         nominal = data["nominal"]
-        steps = _verify_turns(public, log, recorded, nominal, outcome)
+        steps = _verify_turns(public, log, recorded, nominal, outcome, backend)
         _check(steps == len(nominal) * 20 == len(data["ctrl"]), "physics duration")
     _check(
         summary["requests"] == len(log["turns"])

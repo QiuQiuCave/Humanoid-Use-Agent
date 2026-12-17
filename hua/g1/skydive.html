@@ -467,7 +467,7 @@ function render() {
     ready(s) && (!currentFrame(s) || pending) ? 'SYNCING' : s.status;
   $('status').dataset.state = status;
   text('status',status);
-  text('controller',s?.controller === 'anchor' ? 'G1 / HUA-5P' : 'G1 / HUA-Motion');
+  text('controller',s?.controller === 'sonic' ? 'G1 / HUA-5P / SONIC' : s?.controller === 'anchor' ? 'G1 / HUA-5P' : 'G1 / HUA-Motion');
   text('task',s?.task || 'Waiting for session…');
   text('frame',frameNumber(shown?.frame_id));
   text('time',seconds(s?.ms));
@@ -754,7 +754,7 @@ $('guide').onclick = () => {
   ]);
   make('h3',contents,'Coordinates');
   make('p',contents,'+X forward, +Y left, +Z up. Walking uses horizontal heading. ' +
-    (state.controller === 'anchor' ?
+    (state.controller !== 'motion' ?
       'Wrist deltas start at the measured TCP in the ground frame below the last reference pelvis and use its heading.' :
       'Wrist deltas start at the measured TCP in the current full pelvis frame. Stand before walking or turning.'));
   make('h3',contents,'Jog · one step per press');
@@ -768,7 +768,7 @@ $('guide').onclick = () => {
   make('p',contents,(cap.sequences === false ? 'Sequences are disabled. ' :
     'Enable sequences to join commands with |. Each step uses a fresh observation. ') +
     'Stop or Esc pauses after the active action and cancels any remaining steps. Resume waits for new input. ' +
-    (state.controller === 'anchor' ? 'An active five-point action includes its jaw change.' :
+    (state.controller !== 'motion' ? 'An active five-point action includes its jaw change.' :
       'Stop can cancel a grip segment that has not started.'));
 };
 $('pose').onclick = () => {

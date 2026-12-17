@@ -1,6 +1,6 @@
-"""One persistent Anchor history and camera set per simulated world."""
+"""One persistent HUA-5P history and camera set per simulated world."""
 
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 
 from ..kitchen import SEED, kitchen
 from ..kitchen_eval import WARMUP
@@ -13,12 +13,12 @@ from .protocol import Decisions
 
 
 class AnchorBody:
-    def __init__(self, robot, cameras):
+    def __init__(self, robot, cameras, backend="anchor"):
         self.sim = robot
         self.model = robot.plant.model
         self.initial_qpos = robot.states[0]
         self.cameras = cameras
-        self.decisions = Decisions()
+        self.decisions = Decisions(backend)
         self.observation = None
         self.pending = False
         self.grip_at_ms = None
@@ -53,21 +53,34 @@ class AnchorBody:
 
 
 @contextmanager
-def open_body(viewer, folder, *, metadata=None):
+def open_body(viewer, folder, *, metadata=None, backend="anchor"):
     model = kitchen()
-    with open_anchor(root(), folder / "controller.log") as controller, Cameras(model) as cameras:
+    with ExitStack() as stack:
+        if backend == "sonic":
+            from ..sonic.assets import CHECKPOINT as SONIC_CHECKPOINT
+            from ..sonic.assets import FILES
+            from ..sonic.controller import SonicPlant
+
+            sim = SonicPlant(model, viewer)
+            details = {"checkpoint": SONIC_CHECKPOINT, "sonic_files": FILES}
+        elif backend == "anchor":
+            controller = stack.enter_context(open_anchor(root(), folder / "controller.log"))
+            sim = DirectAnchor(controller, model, viewer)
+            details = {"checkpoint": CHECKPOINT, "binary_sha256": controller.binary_sha256}
+        else:
+            raise ValueError("Unknown HUA-5P backend")
+        cameras = stack.enter_context(Cameras(model))
         save(
             folder / "scene.json",
             {
-                "controller": "anchor",
-                "checkpoint": CHECKPOINT,
-                "binary_sha256": controller.binary_sha256,
+                **(metadata or {}),
+                "controller": backend,
+                **details,
                 "scene": "kitchen",
                 "seed": SEED,
-                **(metadata or {}),
             },
         )
-        body = AnchorBody(DirectAnchor(controller, model, viewer), cameras)
+        body = AnchorBody(sim, cameras, backend)
         try:
             yield body
         finally:

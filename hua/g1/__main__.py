@@ -5,18 +5,26 @@ import importlib
 import json
 import os
 from datetime import datetime
+from functools import partial
 from pathlib import Path
 from secrets import token_hex
 
 from .live import LiveViewer, add_viewer_options, configure_renderer
 
-# Map public interface names to stable execution and recording identifiers.
-_CONTROLLERS = {
-    "hua-motion": "motion",
-    "hua-5p": "anchor",
-    "motion": "motion",
-    "anchor": "anchor",
-}
+_TRACKERS = ("anchor", "sonic")
+
+
+def _controller(parser, interface, backend):
+    """Map public names and legacy selectors to the stored execution ID."""
+    if backend is not None:
+        if interface in ("motion", "hua-motion"):
+            parser.error("--backend selects a tracker for --controller hua-5p only")
+        if interface == "anchor" and backend != "anchor":
+            parser.error(
+                "--controller anchor selects Anchor 1. Use --controller hua-5p --backend sonic"
+            )
+        return backend
+    return "anchor" if interface in ("hua-5p", "anchor") else "motion"
 
 
 def factory(path):
@@ -61,9 +69,14 @@ def main():
         command.add_argument(
             "--controller",
             type=str.lower,
-            choices=tuple(_CONTROLLERS),
-            default="hua-motion",
-            help="HUA-Motion (default) or HUA-5P (Anchor 1 backend)",
+            choices=("hua-motion", "hua-5p", "motion", "anchor"),
+            help="HUA-Motion (default) or HUA-5P",
+        )
+        command.add_argument(
+            "--backend",
+            type=str.lower,
+            choices=_TRACKERS,
+            help="HUA-5P tracker (default: anchor). Implies --controller hua-5p",
         )
     add_viewer_options(chat)
     chat.set_defaults(viewer=True)
@@ -109,8 +122,12 @@ def main():
     report.add_argument("folder", type=Path)
     report.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
+    five_point = False
     if hasattr(args, "controller"):
-        args.controller = _CONTROLLERS[args.controller]
+        args.controller = _controller(parser, args.controller, args.backend)
+        five_point = args.controller in _TRACKERS
+        if five_point and getattr(args, "scene", "kitchen") != "kitchen":
+            parser.error("Use --scene kitchen for HUA-5P")
     if args.mode == "skydive" and args.spectator is not None and args.spectator < 1:
         parser.error("--spectator requires a positive display number")
     if args.mode in ("chat", "run"):
@@ -126,25 +143,34 @@ def main():
 
     try:
         verify_assets()
-        anchor = getattr(args, "controller", None) == "anchor"
-        if anchor:
+        if five_point:
             from importlib.util import find_spec
 
             if find_spec("scipy") is None:
-                parser.error("HUA-5P requires the g1 and anchor extras: pip install '.[g1,anchor]'")
-            from .anchor.assets import root
-            from .anchor.bridge import open_anchor
-
-            if getattr(args, "scene", "kitchen") != "kitchen":
-                parser.error("Use --scene kitchen for HUA-5P")
+                parser.error(f"HUA-5P needs SciPy. Run pip install '.[g1,{args.controller}]'")
+            if args.controller == "sonic" and (
+                args.mode == "demo" or getattr(args, "replay", False)
+            ):
+                print(
+                    "HUA-5P cross-backend replay: applying actions recorded with Anchor 1 "
+                    "to SONIC. The physical outcome may differ.",
+                    flush=True,
+                )
         if args.mode == "check":
             from .kitchen import kitchen
 
-            kitchen()  # Verify packaged textures, mesh paths and MJCF compilation before a run.
-            if anchor:
+            model = kitchen()
+            if args.controller == "sonic":
+                from .sonic import check as check_sonic
+
+                check_sonic(model)
+                print("HUA-5P · SONIC CPU ready at 50 Hz. G1 kitchen compiled.")
+            elif args.controller == "anchor":
                 from tempfile import TemporaryDirectory
 
                 from .anchor import five_point
+                from .anchor.assets import root
+                from .anchor.bridge import open_anchor
 
                 with TemporaryDirectory() as tmp, open_anchor(root(), Path(tmp) / "check.log"):
                     print(
@@ -177,21 +203,16 @@ def main():
 
             serve(args)
             return
-        if anchor:
-            from .anchor.episode import demo as replay_demo
-            from .anchor.episode import simulate
-        else:
-            from .runtime import demo as replay_demo
-            from .runtime import simulate
-
         if args.output is None:
             stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
             args.output = Path("runs") / f"{stamp}-{args.mode}-{token_hex(3)}"
         if args.mode == "chat":
             from .dialogue import ChatViewer, converse
 
-            if anchor:
-                from .anchor.body import open_body
+            if five_point:
+                from .anchor.body import open_body as five_point_body
+
+                open_body = partial(five_point_body, backend=args.controller)
             else:
                 from .dialogue_body import open_body
 
@@ -207,6 +228,14 @@ def main():
                 result = converse(viewer, provider, args.output, limit=limit, open_body=open_body)
             print(json.dumps(result, indent=2))
             return
+        if five_point:
+            from .anchor.episode import demo as replay_demo
+            from .anchor.episode import simulate
+        else:
+            from .runtime import demo as replay_demo
+            from .runtime import simulate
+
+        options = {"backend": args.controller} if five_point else {}
         if args.mode == "run":
             if not args.viewer and (args.provider is None or args.limit is None):
                 parser.error("run requires --provider and --limit without --viewer")
@@ -214,7 +243,7 @@ def main():
         print(f"Episode directory: {args.output}", flush=True)
         with LiveViewer(args) as viewer:
             if args.mode == "demo":
-                result = replay_demo(args.output, scene=args.scene, viewer=viewer)
+                result = replay_demo(args.output, scene=args.scene, viewer=viewer, **options)
             else:
                 result = simulate(
                     provider,
@@ -224,6 +253,7 @@ def main():
                     limit=40 if args.limit is None else args.limit,
                     seed=args.seed,
                     viewer=viewer,
+                    **options,
                 )
             if viewer:
                 viewer.finish(result)

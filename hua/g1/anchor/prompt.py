@@ -6,3 +6,12 @@ Anchor tracks your metric keyframe with a physics-based walking body. Normally k
 
 Output wrist yaw link origins, NOT fingertips. For horizontal straight grasp use left wrist roll,pitch,yaw=0,0,0. The pinch center (TCP) is .1525 m along wrist local +X from wrist origin; pads close along local Y. Thus subtract .1525 from desired TCP x for a straight grasp. Shoulder near [0,+.11,pelvis_z+.24]; stay within ~.40 m of shoulder. Aim for object near x=.43-.49,y=.16-.25 in your frame before reaching. Camera T_base_at_obs_camera maps optical (right,down,forward) into this ground frame. Pixel centers (u,v), top left (0,0), 640x480. Use K and multiple views to triangulate metric positions. For cylindrical items, center laterally to within 1 cm, approach with open jaws from in front, keep pads above table, verify alignment in wrist view. Beware an arm swinging up into the table: first raise near torso, then reach. After grasp, lift clear before retracting or moving feet. Set items down gently in a stable orientation, verify release and withdraw clear unless asked to keep holding. Look for actual visual results and correct mistakes. You choose all targets, use no task scripts.
 """
+
+
+def system_for(backend):
+    """Keep the original Anchor prompt byte-identical for recording verification."""
+    if backend == "anchor":
+        return SYSTEM
+    if backend == "sonic":
+        return SYSTEM.replace("Anchor tracks", "HUA-5P tracks")
+    raise ValueError("Unknown HUA-5P backend")

@@ -122,7 +122,7 @@ function update() {
     !online || !cameraOK ? 'OFFLINE' : state?.status || 'LOADING';
   $('status').dataset.state = status;
   $('status').textContent = status.replaceAll('_',' ');
-  $('controller').textContent = state?.controller === 'anchor' ? 'G1 / HUA-5P' : 'G1 / HUA-Motion';
+  $('controller').textContent = state?.controller === 'sonic' ? 'G1 / HUA-5P / SONIC' : state?.controller === 'anchor' ? 'G1 / HUA-5P' : 'G1 / HUA-Motion';
   $('active').textContent = status === 'EXECUTING' ? state.active : '';
   const message = {OFFLINE:'Disconnected. Retrying…', ERROR:'Simulation stopped', CLOSED:'Session ended',
     CAMERA_ERROR:'Follow camera stopped', LOADING:waiting}[status] || (!frameId ? waiting : '');

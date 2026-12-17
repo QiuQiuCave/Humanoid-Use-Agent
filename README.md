@@ -3,15 +3,16 @@
 <!--
 <p align="center">
   <img src="docs/media/hku-seal.png" height="32" alt="The University of Hong Kong"><br>
-  <strong>Ziyu Qiu · Xintao Yan<sup>*</sup></strong><br>
+  <strong>Ziyu Qiu <em>et al.</em> · Xintao Yan</strong><br>
   The University of Hong Kong<br>
-  <sup>*</sup> Corresponding author&emsp;·&emsp;Project contact <a href="mailto:qiuziyu666@gmail.com">qiuziyu666@gmail.com</a>
+  Project contact <a href="mailto:qiuziyu666@gmail.com">qiuziyu666@gmail.com</a>
 </p>
 -->
 
 <p align="center">
   <a href="https://qiuqiucave.github.io/Humanoid-Use-Agent/"><strong>Project website</strong></a> ·
   <a href="#run-g1">Quick start</a> ·
+  <a href="#macos-on-apple-silicon">Mac</a> ·
   <a href="#hua-chat">HUA Chat</a> ·
   <a href="docs/g1.md#drive-the-same-body-with-a-new-provider">Connect a model</a> ·
   <a href="#body-interfaces">Body interfaces</a> ·
@@ -21,7 +22,7 @@
 
 **From Computer Use to Humanoid Use.** Give a humanoid a goal in plain language. With **Humanoid-Use Agent (HUA)**, a multimodal model reads camera images and body state, decides how far to walk and where to reach, then uses fresh feedback to adjust its next move.
 
-**v0.3.0** · Try **HUA-Motion** and **HUA-5P** on [Apple Silicon](MAC_HANDOFF.md) or [Linux](#run-g1). Give a follow-up instruction in [HUA Chat](#hua-chat) or take the controls in the [keyboard console](docs/skydive.md).
+**v0.4.0** · Run G1 on [Mac (Apple Silicon)](#macos-on-apple-silicon) or [Linux](#run-g1). **HUA-5P** now lets you replay the same five-point commands with two different whole-body trackers.
 
 ## One agent. One prompt. Different bodies.
 
@@ -40,7 +41,7 @@ How does a model turn “put the can on the upper shelf” into motion? HUA give
 | [**HUA-Motion**](docs/protocol.md) · Motion Control Interface | Base displacement, turns, posture, hand poses and grip | A locomotion policy moves the base. Arm IK and hand control track the manipulation commands. |
 | [**HUA-5P**](docs/anchor.md#five-point-interface) · Five-Point Whole-Body Interface | Five poses for the pelvis, wrists and ankles, plus timing, support and grip | A whole-body tracker coordinates all five targets. The hand controller applies the grip command. |
 
-G1 uses **HUA-Motion** by default. [Set up HUA-5P](docs/anchor.md#setup) to replay the same kitchen task with coordinated whole-body targets. The v0.3.0 backend uses [Anchor 1](https://github.com/ArchonRobotics/anchor). SONIC is a candidate for a future backend.
+G1 uses **HUA-Motion** by default. With **HUA-5P**, use `--backend` to choose the [default tracker](docs/anchor.md#setup) or [SONIC](docs/sonic.md). Both replay the same 14 kitchen decisions recorded with the default tracker. Each replay computes its own physics and checks the outcome independently.
 
 ## HUA Chat
 
@@ -95,10 +96,19 @@ Press **Start** to watch the 82.5-second [replay](docs/g1.md#live-viewer), or **
 | Try next | Command |
 | --- | --- |
 | Replay the same goal after [HUA-5P setup](docs/anchor.md#setup) | `python -m hua.g1 demo --controller hua-5p --viewer` |
+| Try the same five-point commands with [SONIC](docs/sonic.md) | `python -m hua.g1 demo --controller hua-5p --backend sonic --viewer` |
 | Run the kitchen task with [your own model](docs/g1.md#drive-the-same-body-with-a-new-provider) | `python -m hua.g1 run --viewer --limit 40` |
 | Open the [operator console](docs/skydive.md) with a read-only follow view | `python -m hua.g1 skydive --spectator` |
 
 The console lets you or a computer-use agent enter numerical commands from three RGB views and body feedback. Omit `--spectator` for a single window. The console makes no model calls.
+
+## macOS on Apple Silicon
+
+The [quick start](#run-g1) runs locally on a Mac with native arm64 Python 3.12. Keep `MUJOCO_GL` and `PYOPENGL_PLATFORM` unset. After creating `.venv`, double-click [HUA-Console.command](tools/HUA-Console.command) in Finder to drive G1, or [HUA-Dual.command](tools/HUA-Dual.command) to add a follow camera on a second display.
+
+Both **HUA-Motion** and **HUA-5P** (default tracker) passed the kitchen replay on an M1 Pro. The SONIC backend has been tested on Linux.
+
+[Mac setup and replay checks](MAC_HANDOFF.md) · [Chat with a local vision model](docs/g1.md#local-vision-chat-on-apple-silicon)
 
 ## System 2 → System 0
 

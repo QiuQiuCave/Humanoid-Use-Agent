@@ -35,7 +35,7 @@ The [operator guide](docs/skydive.md) covers numerical controls, the English ope
 
 ## HUA-5P on Apple Silicon
 
-HUA-5P uses the optional Anchor 1 backend. Install the Xcode Command Line Tools and read the [setup notes and model terms](docs/anchor.md#setup) before downloading the optional controller. With the same environment active, run
+The Mac replay below uses the default HUA-5P backend, Anchor 1. Install the Xcode Command Line Tools and read the [setup notes and model terms](docs/anchor.md#setup) before downloading the optional controller. With the same environment active, run
 
 ```sh
 python -m pip install -e '.[g1,anchor]'
@@ -45,6 +45,8 @@ bash tools/check_g1_offline.sh hua-5p
 ```
 
 Append `--controller hua-5p` to the demo, chat or console command to switch to a five-point target for the pelvis, wrists and ankles. The native CPU controller uses an architecture-specific cache. For a build failure, check the interpreter architecture, Apple Clang and [the runtime library paths](docs/anchor.md#setup).
+
+HUA-5P also offers [SONIC](docs/sonic.md) through `--backend sonic`. Its CPU adapter has been tested on Linux. The Mac results below cover the default trackers only.
 
 ## Reference results
 

@@ -36,7 +36,7 @@ def _metadata(folder, c):
         revision = None
     sources = {
         str(p.relative_to(here.parent)): digest(p.read_bytes())
-        for root in (here.parent, here, here / "anchor")
+        for root in (here.parent, here, here / "anchor", here / "sonic")
         for p in sorted(root.glob("*.py"))
     }
     sources["g1/skydive.html"] = digest(c.page)
@@ -87,8 +87,8 @@ class World:
         if c.stage:
             c.stage.submit(ms, qpos)
         if time.monotonic() >= self.next_frame:
-            source = self.body if self.controller == "anchor" else self.body.sim.session
-            data = self.body.sim.data if self.controller == "anchor" else source.plant.data
+            source = self.body if self.controller != "motion" else self.body.sim.session
+            data = self.body.sim.data if self.controller != "motion" else source.plant.data
             images, _ = source.cameras.frames(data, (np.zeros(3), np.eye(3)))
             c.publish(ms, tuple(png(im) for im in images))
             self.next_frame = time.monotonic() + 0.10
@@ -96,7 +96,7 @@ class World:
     def observe(self, *, publish=True):
         self.request = self.body.request(self.task, LIMIT - len(self.turns), None)
         obs = public_observation(json.loads(self.request.payload)["observation"], self.controller)
-        if self.standing_z is None and self.controller == "anchor":
+        if self.standing_z is None and self.controller != "motion":
             self.standing_z = obs["reference"]["pelvis"][2]
         self.obs = obs
         self.readings = readings(obs, self.body.sim, self.standing_z)
@@ -234,7 +234,7 @@ class World:
             c.event("ready", readings=self.readings)
             if c.stage:
                 sim = body.sim
-                data = sim.data if self.controller == "anchor" else sim.session.plant.data
+                data = sim.data if self.controller != "motion" else sim.session.plant.data
                 c.stage.start_world(body.model, len(sim.torques), data.qpos)
         try:
             while self.outcome == "interrupted":
@@ -285,8 +285,12 @@ class World:
 
 
 def run_world(c, folder):
-    if c.args.controller == "anchor":
-        from .anchor.body import open_body
+    if c.args.controller in ("anchor", "sonic"):
+        from functools import partial
+
+        from .anchor.body import open_body as five_point_body
+
+        open_body = partial(five_point_body, backend=c.args.controller)
     else:
         from .dialogue_body import open_body
 

@@ -3,15 +3,16 @@
 <!--
 <p align="center">
   <img src="docs/media/hku-seal.png" height="32" alt="The University of Hong Kong"><br>
-  <strong>Ziyu Qiu · Xintao Yan<sup>*</sup></strong><br>
+  <strong>Ziyu Qiu <em>et al.</em> · Xintao Yan</strong><br>
   The University of Hong Kong<br>
-  <sup>*</sup> Corresponding author&emsp;·&emsp;项目联系邮箱 <a href="mailto:qiuziyu666@gmail.com">qiuziyu666@gmail.com</a>
+  项目联系邮箱 <a href="mailto:qiuziyu666@gmail.com">qiuziyu666@gmail.com</a>
 </p>
 -->
 
 <p align="center">
   <a href="https://qiuqiucave.github.io/Humanoid-Use-Agent/?lang=zh"><strong>项目官网</strong></a> ·
   <a href="#运行-g1">快速开始</a> ·
+  <a href="#macos-与-apple-silicon">Mac</a> ·
   <a href="#hua-chat">HUA Chat</a> ·
   <a href="docs/g1.md#drive-the-same-body-with-a-new-provider">接入模型</a> ·
   <a href="#身体接口">身体接口</a> ·
@@ -21,7 +22,7 @@
 
 **From Computer Use to Humanoid Use.** 给人形机器人一句自然语言指令，**Humanoid-Use Agent（HUA）** 让通用多模态模型结合相机画面和本体状态，自己决定走多远、手伸向哪里，再根据执行反馈调整下一步。
 
-**v0.3.0** · 在 [Apple Silicon](MAC_HANDOFF.md) 和 [Linux](#运行-g1) 上体验 **HUA-Motion** 与 **HUA-5P**。在 [HUA Chat](#hua-chat) 里连续下达指令，或打开[键鼠控制台](docs/skydive.md)亲手操作。
+**v0.4.0** · 在 [Mac（Apple Silicon）](#macos-与-apple-silicon) 或 [Linux](#运行-g1) 上运行 G1。现在可以通过 **HUA-5P**，让两种全身控制器执行同一组五点指令。
 
 ## 同一个智能体，同一句指令，两副身体
 
@@ -40,7 +41,7 @@
 | [**HUA-Motion**](docs/protocol.md) · 运动控制接口 | 身体相对位移、转角、身体姿态、手部位姿和抓握指令 | 步态策略控制行走，手臂逆运动学和手部控制器完成操作。 |
 | [**HUA-5P**](docs/anchor.md#five-point-interface) · 五点式全身控制接口 | 同时指定骨盆、双腕和双踝的五个位姿，另给时长、支撑方式和抓握指令 | 全身控制器协调跟踪五个目标，手部控制器执行抓握。 |
 
-G1 默认使用 **HUA-Motion**。[配置 HUA-5P](docs/anchor.md#setup) 后，可以用五点式全身控制复现同一项厨房任务。v0.3.0 使用 [Anchor 1](https://github.com/ArchonRobotics/anchor) 作为执行后端，SONIC 是后续适配的候选方案。
+G1 默认使用 **HUA-Motion**。选择 **HUA-5P** 后，可用 `--backend` 切换[默认跟踪器](docs/anchor.md#setup)和 [SONIC](docs/sonic.md)。两者都可以回放用默认跟踪器录制的 14 轮厨房决策，每次都重新运行物理仿真，独立验收结果。
 
 ## HUA Chat
 
@@ -95,10 +96,19 @@ python -m hua.g1 demo --viewer
 | 接下来可以尝试 | 命令 |
 | --- | --- |
 | [配置 HUA-5P](docs/anchor.md#setup) 后复现同一任务 | `python -m hua.g1 demo --controller hua-5p --viewer` |
+| 用 [SONIC](docs/sonic.md) 执行同一组五点指令 | `python -m hua.g1 demo --controller hua-5p --backend sonic --viewer` |
 | 让[自己的模型](docs/g1.md#drive-the-same-body-with-a-new-provider)重新完成厨房任务 | `python -m hua.g1 run --viewer --limit 40` |
 | 打开[键鼠控制台](docs/skydive.md)和只读跟随视角 | `python -m hua.g1 skydive --spectator` |
 
 你或能操作电脑的智能体可以根据三路 RGB 和本体反馈，在控制台输入数值动作。去掉 `--spectator` 即可使用单窗口。控制台本身不调用模型。
+
+## macOS 与 Apple Silicon
+
+使用原生 arm64 Python 3.12，按[快速开始](#运行-g1)在 Mac 本地运行。保持 `MUJOCO_GL` 和 `PYOPENGL_PLATFORM` 未设置。建好 `.venv` 后，在访达中双击 [HUA-Console.command](tools/HUA-Console.command) 就能用键鼠操作 G1。双击 [HUA-Dual.command](tools/HUA-Dual.command) 还可以在第二块屏幕打开跟随视角。
+
+**HUA-Motion** 和 **HUA-5P**（默认跟踪器）均已在 M1 Pro 上通过厨房回放验收。SONIC 后端目前在 Linux 上完成了测试。
+
+[Mac 安装与回放自检](MAC_HANDOFF.md) · [接入本地视觉模型](docs/g1.md#local-vision-chat-on-apple-silicon)
 
 ## System 2 → System 0
 

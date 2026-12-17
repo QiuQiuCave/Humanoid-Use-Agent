@@ -15,7 +15,7 @@ python -m hua.g1 skydive --controller hua-5p
 python -m hua.g1 skydive --task "Turn left and lift your left hand."
 ```
 
-默认使用原始 S1-A-T5 指令和种子 1401。HUA-5P 需要先[安装 Anchor 1 后端](anchor.md#setup)。Linux 无显示器时默认使用 EGL。只监听 127.0.0.1，端口和网址路径默认随机生成。可指定 `--viewer-port`，或用 `--no-browser` 仅打印地址。
+默认使用原始 S1-A-T5 指令和种子 1401。HUA-5P 默认使用 [Anchor 1](anchor.md#setup)。在 Linux 上也可以[配置 SONIC](sonic.md) 后执行 `python -m hua.g1 skydive --controller hua-5p --backend sonic`。Linux 无显示器时默认使用 EGL。只监听 127.0.0.1，端口和网址路径默认随机生成。可指定 `--viewer-port`，或用 `--no-browser` 仅打印地址。
 
 等到 **READY**，试着输入 `L 0.5 0 0` 并按 Return。查看右侧实测变化和误差，再决定下一个动作。点击小图切换主视角，点击主图查看标定，**Details** 查看本体、动作及反馈，**History** 查看最近 30 条。↑ 调回上次输入供修改。未输入时世界静止，首次观测为站立预热后的 1.80 s。动作期间提供三路预览，读数保持在上一个完整快照。画面时间以主图上的仿真时间为准。默认按 1× 节奏推进，渲染或执行较慢时墙钟耗时会更长。
 

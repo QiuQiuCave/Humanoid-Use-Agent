@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "humanoid-use-agent"
-version = "0.3.0"
+version = "0.4.0"
 description = "Humanoid-Use Agent (HUA) with HUA-Motion and HUA-5P numerical body interfaces and G1 simulation"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -27,6 +27,10 @@ anchor = [
     "scipy==1.17.1; sys_platform == 'darwin' and platform_machine == 'arm64' and python_version >= '3.11'",
     "scipy==1.15.3; sys_platform != 'darwin' or platform_machine != 'arm64' or python_version < '3.11'",
 ]
+sonic = [
+    "scipy==1.17.1; sys_platform == 'darwin' and platform_machine == 'arm64' and python_version >= '3.11'",
+    "scipy==1.15.3; sys_platform != 'darwin' or platform_machine != 'arm64' or python_version < '3.11'",
+]
 g1 = ["numpy==1.26.4", "mujoco==3.3.7", "onnxruntime==1.29.0", "pillow>=10", "imageio-ffmpeg>=0.5"]
 
 [tool.setuptools]
@@ -35,6 +39,7 @@ packages = [
     "hua.profiles",
     "hua.g1",
     "hua.g1.anchor",
+    "hua.g1.sonic",
     "hua.g1.resources.g1_description",
     "hua.g1.resources.policy.hua_loco.stable1000",
 ]

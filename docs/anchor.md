@@ -6,9 +6,11 @@ Try the same kitchen instruction with HUA-Motion and HUA-5P on G1.
 
 **HUA-Motion** lets the model command the base and hands separately. With **HUA-5P**, the model specifies one coordinated target for the pelvis, both wrists and both ankles. HUA validates and interpolates the poses. The optional Anchor 1 backend tracks them by generating 29 joint targets. G1's gripper closes or opens after reaching and settling.
 
+For the same five-point commands with a different tracker, see [HUA-5P with SONIC](sonic.md).
+
 ## Setup
 
-Select HUA-5P with `--controller hua-5p` after installing its Anchor 1 backend. HUA-Motion uses `--controller hua-motion` and remains the default. The earlier `anchor` and `motion` selectors still work and are preserved in saved runs.
+Select HUA-5P with `--controller hua-5p`. This guide installs its default tracker, Anchor 1. The [SONIC setup](sonic.md#setup) is independent. HUA-Motion uses `--controller hua-motion` and remains the default. The earlier `anchor` and `motion` selectors still work and are preserved in saved runs.
 
 Tested with CPython 3.12 on Linux x86-64 and macOS arm64. On Ubuntu 24.04, install `python3.12-venv` and `g++` if needed. On Apple Silicon, use native arm64 Python and Apple Clang with the Xcode Command Line Tools. Video export also uses FFmpeg with libx264. The controller runs on CPU. The cameras use the system OpenGL implementation.
 
@@ -85,7 +87,7 @@ The [system prompt](../hua/g1/anchor/prompt.py) and [response schema](../hua/g1/
 
 Each reply contains `action`, `evidence` and `progress`. A `five_point` action includes the current `state_version`, `duration_s`, `support`, `grip` and five poses named `pelvis`, `left_wrist`, `right_wrist`, `left_ankle`, `right_ankle`. Each pose is six numbers in x, y, z, roll, pitch, yaw order, in meters and degrees. The ground frame sits below the previous commanded pelvis, with x forward, y left and z up. The left pinch center is 0.1525 m along the wrist's local x axis.
 
-HUA checks the complete [reference path](../hua/g1/anchor/five_point.py) before advancing time. A rejected decision consumes one request and leaves the observation version and RGB unchanged. For each accepted target the CPU tracker receives five **time samples** of the five **body links** at 50 Hz. HUA uses a 1 kHz PD loop, then settles and applies the requested gripper change. Terminal actions are `finish` and `abort`.
+HUA checks the complete [reference path](../hua/g1/anchor/five_point.py) before advancing time. A rejected decision consumes one request and leaves the observation version and RGB unchanged. For each accepted target Anchor 1 receives five **time samples** of the five **body links** at 50 Hz. HUA uses a 1 kHz PD loop, then settles and applies the requested gripper change. Terminal actions are `finish` and `abort`.
 
 The left jaw changes its target smoothly during the existing 32-tick window. A quintic ramp occupies 25 ticks and the final target is held for seven. The closed target has the same 0.05 mm clearance as HUA-Motion. This avoids a step change that could drive the empty finger pads through each other in simulation. The signed sensor reading is unchanged. These targets change recorded torques, so compare physical checks separately from archived trajectory hashes.
 

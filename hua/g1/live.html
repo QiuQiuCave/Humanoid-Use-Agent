@@ -466,6 +466,7 @@ function paint(s){
     write("task",s.task);
     write("source",s.recorded?tr("Offline demo","离线演示"):tr("Live model","模型接入"));
   }
+  if(s.recorded && s.controller==="sonic")write("source",tr("Anchor 1 replay → SONIC","Anchor 1 回放 → SONIC"));
   $("source").classList.toggle("provider",!s.recorded);
   write("time",clock(s.ms));write("number",tr("Round ","第 ")+pad(s.round)+tr(""," 轮"));
   const rgb=s.rgb_round??s.round;
@@ -477,7 +478,7 @@ function paint(s){
   if(document.activeElement!==$("speed"))$("speed").value=s.speed;
   $("speed").disabled=locked;
   for(const b of all("[data-view]")){b.setAttribute("aria-pressed",b.dataset.view===s.view);b.disabled=end}
-  write("bodyLabel",s.controller==="anchor"?"G1 · Dex1-1 · HUA-5P":"G1 · Dex1-1 · HUA-Motion");
+  write("bodyLabel",s.controller==="sonic"?"G1 · Dex1-1 · HUA-5P · SONIC":s.controller==="anchor"?"G1 · Dex1-1 · HUA-5P":"G1 · Dex1-1 · HUA-Motion");
   showTargets(a);
   write("action",a?.type||tr("Awaiting action","等待动作"));
   write("param",a?parameter(a):(s.recorded?tr("Recorded decisions","历史决策驱动"):tr("Request limit ","请求上限 ")+s.limit));

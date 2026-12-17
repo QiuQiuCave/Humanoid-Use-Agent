@@ -1,4 +1,4 @@
-"""Free-base G1 plant driven by Anchor from five-link requests at 50 Hz."""
+"""Free-base G1 plant driven by HUA-5P requests at 50 Hz."""
 
 import json
 
@@ -14,7 +14,7 @@ from .bridge import LINKS
 from .five_point import FLOOR_Z, HZ, Frame, Path, packet, quat, rot, tcp
 
 
-class DirectAnchor:
+class FivePointPlant:
     def __init__(self, controller, model=None, viewer=None):
         self.controller = controller
         self.viewer = viewer
@@ -80,22 +80,8 @@ class DirectAnchor:
         if measured[0, 2] < 0.51 or base[2, 2] < 0.65:
             raise RuntimeError("lost balance")
         desired = window[1]
-        if settling or moving_arms:
-            # Compare with the delayed reference during double-support reaches
-            # to avoid integrating normal tracking latency as a spatial error.
-            # Freeze the bias during stepping. No Jacobian or joint injection.
-            previous = self.logs[-4][0] if moving_arms and len(self.logs) >= 4 else desired
-            gain = 5.0 if moving_arms else 2.5
-            e = previous[1:3, :3] - measured[1:3, :3]
-            r = (rot(previous[1:3]) * rot(measured[1:3]).inv()).as_rotvec()
-            limits = np.array([0.045] * 3 + [0.09] * 3)
-            self.adjust = np.clip(self.adjust + gain / HZ * np.c_[e, r], -limits, limits)
-        feed = window.copy()
-        feed[:, 1:3, :3] += self.adjust[:, :3]
-        bias = R.from_rotvec(np.tile(self.adjust[:, 3:], (5, 1)))
-        feed[:, 1:3, 3:] = quat(bias * rot(feed[:, 1:3].reshape(-1, 7))).reshape(5, 2, 4)
-        joints, raw, token, _, _ = self.controller.step(
-            measured[0], omega, q[:29], dq[:29], feed[:, :, :3], feed[:, :, 3:]
+        feed, joints, raw, token = self._track(
+            window, measured, omega, q[:29], dq[:29], settling, moving_arms
         )
         g = self.left_slide
         now = (np.r_[joints, g, g, slide(OPEN_M), slide(OPEN_M)], self.kp, self.kd)
@@ -139,7 +125,7 @@ class DirectAnchor:
             return at
         return None
 
-    def save(self, folder):
+    def save(self, folder, **extra):
         names = ("nominal", "windows", "measured", "targets", "raw", "token")
         streams = dict(zip(names, zip(*self.logs, strict=True), strict=True)) if self.logs else {}
         np.savez(
@@ -148,4 +134,28 @@ class DirectAnchor:
             ctrl=self.torques,
             qvel=self.velocities,
             **streams,
+            **extra,
         )
+
+
+class DirectAnchor(FivePointPlant):
+    def _track(self, window, measured, omega, q, dq, settling, moving_arms):
+        desired = window[1]
+        if settling or moving_arms:
+            # Compare with the delayed reference during double-support reaches
+            # to avoid integrating normal tracking latency as a spatial error.
+            # Freeze the bias during stepping. No Jacobian or joint injection.
+            previous = self.logs[-4][0] if moving_arms and len(self.logs) >= 4 else desired
+            gain = 5.0 if moving_arms else 2.5
+            e = previous[1:3, :3] - measured[1:3, :3]
+            r = (rot(previous[1:3]) * rot(measured[1:3]).inv()).as_rotvec()
+            limits = np.array([0.045] * 3 + [0.09] * 3)
+            self.adjust = np.clip(self.adjust + gain / HZ * np.c_[e, r], -limits, limits)
+        feed = window.copy()
+        feed[:, 1:3, :3] += self.adjust[:, :3]
+        bias = R.from_rotvec(np.tile(self.adjust[:, 3:], (5, 1)))
+        feed[:, 1:3, 3:] = quat(bias * rot(feed[:, 1:3].reshape(-1, 7))).reshape(5, 2, 4)
+        joints, raw, token, _, _ = self.controller.step(
+            measured[0], omega, q, dq, feed[:, :, :3], feed[:, :, 3:]
+        )
+        return feed, joints, raw, token

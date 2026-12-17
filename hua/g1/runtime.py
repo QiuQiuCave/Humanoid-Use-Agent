@@ -373,10 +373,10 @@ def verify_episode(folder: Path):
             "interrupted episode cannot be verified as complete. "
             "Inspect the partial evidence in public/, physics.npz and summary.json."
         )
-    if scene.get("controller") == "anchor":
-        from .anchor.verify import verify_anchor
+    if scene.get("controller") in ("anchor", "sonic"):
+        from .anchor.verify import verify_five_point
 
-        return verify_anchor(folder, scene, outcome)
+        return verify_five_point(folder, scene, outcome)
     policy = verify_assets() / POLICY_REL
     if (
         scene.get("checkpoint") != "stable1000"

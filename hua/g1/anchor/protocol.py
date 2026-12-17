@@ -1,4 +1,4 @@
-"""Anchor-specific decision envelope shared by the live loop and the verifier."""
+"""HUA-5P decision envelope shared by the live loop and the verifier."""
 
 import json
 from collections import deque
@@ -6,7 +6,7 @@ from collections import deque
 from ...action import _unique, canonical
 from ...agent import Request
 from .five_point import POINTS, plan
-from .prompt import SYSTEM
+from .prompt import system_for
 
 
 def response_schema():
@@ -70,7 +70,8 @@ def _decode(raw):
 class Decisions:
     """Bounded memory. Preflight failures leave the robot and observation untouched."""
 
-    def __init__(self):
+    def __init__(self, backend="anchor"):
+        self.system = system_for(backend)
         self.history = deque(maxlen=5)
         self.version = 1
 
@@ -83,7 +84,7 @@ class Decisions:
         }
         if dialogue:
             payload["dialogue"] = dialogue
-        return FivePointRequest(SYSTEM, canonical(payload), images)
+        return FivePointRequest(self.system, canonical(payload), images)
 
     def submit(self, raw, reference):
         data = _decode(raw)
