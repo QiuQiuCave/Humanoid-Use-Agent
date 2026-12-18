@@ -3,10 +3,40 @@ const {chromium} = require('playwright-core');
 const assert = require('node:assert/strict');
 const {mkdirSync} = require('node:fs');
 const {join} = require('node:path');
-const [url, dir] = process.argv.slice(2);
-assert(/^http:\/\/127\.0\.0\.1:\d+\/[\w-]+\/$/.test(url));
+const [url, dir, spectator] = process.argv.slice(2);
+const local = /^http:\/\/127\.0\.0\.1:\d+\/[\w-]+\/$/;
+assert(local.test(url));
+if (spectator) {
+  assert(local.test(spectator));
+  assert.notEqual(new URL(spectator).origin, new URL(url).origin);
+}
 mkdirSync(dir, {recursive:true});
 const get = async () => (await fetch(url+'state')).json();
+
+async function checkSpectator(browser, errors, label) {
+  const stage = await browser.newPage({viewport:{width:1280,height:720}});
+  stage.on('pageerror', e => errors.push(e.message));
+  stage.on('request', req => {
+    assert.equal(req.method(),'GET');
+    assert(req.url().startsWith(spectator) || req.url().startsWith('blob:'+new URL(spectator).origin+'/'));
+  });
+  await stage.goto(spectator);
+  await stage.waitForFunction(() =>
+    document.querySelector('#status').textContent === 'READY' &&
+    document.querySelector('#film').naturalWidth === 1280 &&
+    document.querySelector('#film').naturalHeight === 720);
+  assert.equal(await stage.locator('html').getAttribute('lang'),'en');
+  assert.equal(await stage.locator('#controller').textContent(),label);
+  assert.equal(await stage.locator('.caption span').textContent(),'Front three-quarter view');
+  assert(await stage.locator('#message').isHidden());
+  assert.equal(await stage.locator('#command').count(),0);
+  await stage.screenshot({path:join(dir,'spectator.png')});
+  for (const label of ['Show overlay','Hide overlay']) {
+    await stage.keyboard.press('h');
+    assert.equal(await stage.locator('#hud').getAttribute('aria-label'),label);
+  }
+  return stage;
+}
 
 async function check(browser) {
   const initial = await get();
@@ -14,8 +44,11 @@ async function check(browser) {
   assert.equal(initial.history.length, 0);
   const fivePoint = ['anchor', 'sonic'].includes(initial.controller);
   assert.equal(initial.capabilities.right_wrist, fivePoint);
-  const p = await browser.newPage({viewport:{width:1440, height:900}, locale:'en-US'});
+  const label = {motion:'G1 / HUA-Motion', anchor:'G1 / HUA-5P', sonic:'G1 / HUA-5P / SONIC'}[initial.controller];
+  assert(label);
   const errors = [], posts = [], frames = new Set();
+  const stage = spectator && await checkSpectator(browser, errors, label);
+  const p = await browser.newPage({viewport:{width:1440, height:900}, locale:'en-US'});
   p.on('pageerror', e => errors.push(e.message));
   p.on('request', req => {
     assert(req.url().startsWith(url), 'Unexpected external resource');
@@ -37,6 +70,10 @@ async function check(browser) {
   await p.goto(url);
   await status('READY');
   await focus();
+  assert.equal(await p.locator('#controller').textContent(),label);
+  assert.equal(await p.locator('#tcpLabel').textContent(),fivePoint ? 'Measured TCP' : 'Measured left TCP');
+  assert.equal(await p.locator('#hands').isVisible(),fivePoint);
+  assert.equal(await p.locator('[data-hand="R"]').isEnabled(),fivePoint);
   assert.equal(await p.locator('#views img').count(),3);
   assert(await p.evaluate(() => [...document.querySelectorAll('#views img')].every(
     i => i.naturalWidth === 640 && i.naturalHeight === 480)));
@@ -50,6 +87,27 @@ async function check(browser) {
     assert.equal((await fetch(url+path)).status,404);
   }
   await photo('initial');
+  await p.click('#guide');
+  const guide = await p.locator('#contents').innerText();
+  assert.match(guide,/LC \/ LO/);
+  assert.match(guide,/PARTIAL/);
+  assert.equal(guide.includes('R x y z'),fivePoint);
+  assert.match(guide,fivePoint ? /same action/ : /missed approach/);
+  await p.click('#closeDialog');
+  await p.click('#pose');
+  const snapshot = await p.locator('#contents').innerText();
+  assert.match(snapshot,/Left jaw/);
+  assert.equal(snapshot.includes('HUA-5P Tracking'),fivePoint);
+  if (fivePoint) {
+    const parts = await p.locator('#contents pre').allTextContents();
+    assert.equal(parts.length,5);
+    for (const pose of parts) assert.match(pose,/^Reference .+\nMeasured .+/);
+    for (const name of ['pelvis','left wrist','right wrist','left ankle','right ankle']) {
+      assert(snapshot.includes(name));
+    }
+  }
+  await p.click('#closeDialog');
+  await focus();
   const submit = async (text, expected='READY', fire=null) => {
     const start = Date.now(), n = posts.length, before=await get();
     if (!fire) {
@@ -70,6 +128,7 @@ async function check(browser) {
     if (typeof expected === 'function') expected = expected(row);
     assert.equal(q.status,expected);
     await status(expected);
+    await wait(n => Number(document.querySelector('#count').textContent) === n,q.history.length);
     assert.equal(q.frame_ms,q.ms);
     const executed = expected==='READY' ? text.split('|').length : Number(expected==='PARTIAL');
     assert.equal(q.state_version,before.state_version+executed);
@@ -88,6 +147,23 @@ async function check(browser) {
       assert.notEqual((await get()).session,old);
     } else await status('CLOSED');
   };
+  if (!initial.capabilities.sequences) {
+    assert(await p.locator('#singleCommand').isVisible());
+    assert(await p.locator('#sequenceLabel').isHidden());
+    await field.fill('F2 | T5');
+    await keys.press('Enter');
+    await wait(() => document.querySelector('#detail').textContent.includes('Sequences are disabled'));
+    assert.equal(posts.length,0);
+    assert.equal((await get()).state_version,1);
+    await submit('ABORT single command test','FINISHED');
+    await control('end');
+    if (stage) await stage.close();
+    assert.deepEqual(errors,[]);
+    console.log('PASS',s.controller,'single command mode');
+    return;
+  }
+  assert(await p.locator('#sequenceLabel').isVisible());
+  assert(await p.locator('#singleCommand').isHidden());
   if (fivePoint) {
     // Test the console's error reporting when a tracker misses a target.
     // Anchor 1 retains its original READY assertions for all four commands.
@@ -171,6 +247,11 @@ async function check(browser) {
     });
     assert.deepEqual(one.action,jog.action);
     await photo('jog');
+    if (stage) {
+      await stage.waitForFunction(ms => document.querySelector('#time').textContent ===
+        (ms/1000).toFixed(2)+' s' && document.querySelector('#status').textContent === 'READY', jog.ms);
+      await stage.screenshot({path:join(dir,'jog-spectator.png')});
+    }
     await submit('U','READY',() => p.click('[data-key="u"]'));
     await p.click('[data-mode="command"]');
     await focus();
@@ -188,6 +269,7 @@ async function check(browser) {
     await submit('R 2 0 0','REJECTED');
     await p.check('#sequence');
     await submit('T10 | missing','REJECTED');
+    await submit('F2 | R 1 0 0','REJECTED');
     const before = await get();
     await field.fill('F15 | S5 | LC');
     await keys.press('Enter');
@@ -214,6 +296,13 @@ async function check(browser) {
     assert.equal(partial.history.at(-1).step,1);
     await photo('partial');
     await submit('END','FINISHED');
+  }
+  if (stage) {
+    await stage.bringToFront();
+    await stage.waitForFunction(() => document.querySelector('#status').textContent === 'FINISHED' &&
+      Number(document.querySelector('#film').dataset.frame) > 1);
+    await stage.close();
+    await p.bringToFront();
   }
   await control('end');
   assert.deepEqual(errors,[]);

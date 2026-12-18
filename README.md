@@ -16,7 +16,7 @@
   <a href="#hua-chat">HUA Chat</a> ·
   <a href="docs/g1.md#drive-the-same-body-with-a-new-provider">Connect a model</a> ·
   <a href="#body-interfaces">Body interfaces</a> ·
-  <a href="docs/skydive.md">Console</a> ·
+  <a href="#hua-operator-console">Operator console</a> ·
   <a href="README_zh.md">简体中文</a>
 </p>
 
@@ -56,6 +56,20 @@ Enter an instruction in the browser and press **Enter** to watch each action as 
 For your own instructions, [connect a model](docs/g1.md#drive-the-same-body-with-a-new-provider) and run `python -m hua.g1 chat --limit 40`. The cap spans the entire session. Use **One decision** to inspect a response or **Update** to change the goal after the current action.
 
 [Local vision chat](docs/g1.md#local-vision-chat-on-apple-silicon) · [Astra via Codex CLI](docs/g1.md#astra-via-codex-cli) · [Chat controls](docs/g1.md#chat-with-g1)
+
+## HUA operator console
+
+Drive G1 with the keyboard and mouse, or let a computer-use agent such as Skydive operate the same browser window. The console shows three camera views, body measurements and the result of each command. It runs locally without a model account.
+
+[![HUA-Motion console with head, left wrist and side views of G1 reaching toward a red can. The right panel shows the measured movement and error.](docs/media/console.png)](docs/media/console.png)
+
+*Browser automation in the G1 kitchen. The left hand moved 7.92 cm forward for an 8 cm request. [See the same moment from the follow camera.](docs/media/spectator.png)*
+
+[Install G1](#run-g1), then run `python -m hua.g1 skydive`. At **READY**, enter `L 0.5 0 0` and press **Return** to move the left hand forward 0.5 cm. Check **Last action** before the next move.
+
+To hand control to Skydive, start a fresh session with `python -m hua.g1 skydive --operator skydive --no-sequences`. This labels the run and limits input to one command at a time. Start the agent separately.
+
+[Operator guide](docs/skydive_en.md) · [Skydive instructions](docs/skydive_en.md#let-skydive-operate-the-console) · [Standalone console](https://github.com/QiuQiuCave/HUA-Skydive)
 
 ## Same kitchen. Three instructions.
 
@@ -98,9 +112,7 @@ Press **Start** to watch the 82.5-second [replay](docs/g1.md#live-viewer), or **
 | Replay the same goal after [HUA-5P setup](docs/anchor.md#setup) | `python -m hua.g1 demo --controller hua-5p --viewer` |
 | Try the same five-point commands with [SONIC](docs/sonic.md) | `python -m hua.g1 demo --controller hua-5p --backend sonic --viewer` |
 | Run the kitchen task with [your own model](docs/g1.md#drive-the-same-body-with-a-new-provider) | `python -m hua.g1 run --viewer --limit 40` |
-| Open the [operator console](docs/skydive.md) with a read-only follow view | `python -m hua.g1 skydive --spectator` |
-
-The console lets you or a computer-use agent enter numerical commands from three RGB views and body feedback. Omit `--spectator` for a single window. The console makes no model calls.
+| Open the [operator console](docs/skydive_en.md) with a read-only follow view | `python -m hua.g1 skydive --spectator` |
 
 ## macOS on Apple Silicon
 

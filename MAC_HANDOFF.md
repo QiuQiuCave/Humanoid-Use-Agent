@@ -31,7 +31,7 @@ The check runs the kitchen task S1-A-T5 from seed 1401 and independently replays
 
 You can also double-click [HUA-Console.command](tools/HUA-Console.command) or [HUA-Dual.command](tools/HUA-Dual.command) after creating the local `.venv`. The second display is read-only. If the native window is unavailable, use the spectator URL printed in the terminal. Keep the terminal open during the session and use **End session** to close it.
 
-The [operator guide](docs/skydive.md) covers numerical controls, the English operator instructions, stop and resume, and offline review. For a screen-using agent, start a fresh session with `python -m hua.g1 skydive --operator skydive --no-sequences`. This marks the operator and limits input to one command at a time. The console does not launch an agent. Decide which displays the operator may see before starting.
+The [operator guide](docs/skydive_en.md) covers numerical controls, the English operator instructions, stop and resume, and offline review. For a screen-using agent, start a fresh session with `python -m hua.g1 skydive --operator skydive --no-sequences`. This marks the operator and limits input to one command at a time. The console does not launch an agent. Decide which displays the operator may see before starting.
 
 ## HUA-5P on Apple Silicon
 

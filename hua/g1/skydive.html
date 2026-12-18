@@ -261,8 +261,8 @@ dialog section p {color:var(--soft); font-size:13px; margin:4px 0}
         <div id="bodyReadings">
           <div id="readout">
             <div class="spread">
-              <span class="eyebrow">Measured TCP</span>
-              <div class="segment mini" aria-label="Hand to inspect and jog">
+              <span class="eyebrow" id="tcpLabel">Measured left TCP</span>
+              <div class="segment mini" id="hands" role="group" aria-label="Hand to inspect and jog" hidden>
                 <button data-hand="L" aria-pressed="true">Left</button>
                 <button data-hand="R" aria-pressed="false" disabled>Right</button>
               </div>
@@ -330,6 +330,7 @@ dialog section p {color:var(--soft); font-size:13px; margin:4px 0}
         <span><b>L</b><b id="rightHint" hidden>/ R</b> TCP</span><span><b>LC</b> Close</span><span><b>LO</b> Open</span><span class="secondary"><b>END</b> Finish</span>
       </div>
       <div id="jogLegend" hidden>Base · <span id="whichHand"></span> · One step per press</div>
+      <span id="singleCommand" hidden>One command at a time</span>
       <label id="sequenceLabel"><input type="checkbox" id="sequence">Allow <b class="mono">|</b> sequence</label>
       <button class="ghost" id="guide"><svg><use href="#list"/></svg>Guide</button>
     </div>
@@ -482,7 +483,10 @@ function render() {
   $('guide').disabled = !s?.capabilities;
   $('sequence').disabled = cap.sequences === false;
   if ($('sequence').disabled) $('sequence').checked = false;
-  $('rightHint').hidden = !cap.right_wrist;
+  $('singleCommand').hidden = mode !== 'command' || !$('sequence').disabled;
+  $('sequenceLabel').hidden = mode !== 'command' || $('sequence').disabled;
+  $('hands').hidden = $('rightHint').hidden = !cap.right_wrist;
+  text('tcpLabel',cap.right_wrist ? 'Measured TCP' : 'Measured left TCP');
   document.querySelector('[data-hand=R]').disabled = !cap.right_wrist;
   all('[data-key]').forEach(btn => btn.disabled = !canAct() ||
     ('cv'.includes(btn.dataset.key) && !(hand === 'L' ? cap.left_grip : cap.right_grip)));
@@ -570,7 +574,8 @@ function send(text, source, extra={}) {
   if (source === 'command') {
     if (!text.trim() || composing) return;
     if (/[\r\n]/.test(text) || (text.includes('|') && !$('sequence').checked)) {
-      notice = 'Use a single line. Enable sequences to send multiple steps with |.';
+      notice = $('sequence').disabled ? 'Send one command at a time. Sequences are disabled.' :
+        'Use a single line. Enable sequences to send multiple steps with |.';
       receipt();
       return;
     }
@@ -584,7 +589,8 @@ function setMode(next) {
   mode = next;
   const jogging = mode === 'jog';
   $('jog').hidden = $('jogLegend').hidden = !jogging;
-  $('editor').hidden = $('legend').hidden = $('sequenceLabel').hidden = jogging;
+  $('editor').hidden = $('legend').hidden = jogging;
+  render();
   select('mode',mode);
   if (jogging) field.blur();
   inputFocus();
@@ -739,6 +745,7 @@ function table(rows) {
 $('guide').onclick = () => {
   const cap = state?.capabilities;
   if (!cap) return;
+  const fivePoint = state.controller !== 'motion';
   openDialog('Command guide');
   make('p',contents,'Press Return to send one line. Use ↑ to edit the previous command. Wait for the next snapshot before moving again.');
   table([
@@ -746,29 +753,34 @@ $('guide').onclick = () => {
     ['A x y',`Adjust forward and left by up to ${cap.adjust_cm} cm total. Negative values move back or right.`],
     ['T yaw',`Turn by up to ±${cap.turn_deg}°. Positive turns left.`],
     ['S depth',`Set absolute squat depth, 0–${cap.squat_cm} cm. S0 returns to standing.`],
-    ['L x y z [r p y] [C/O]','Move the left TCP by X, Y, Z in cm. Optional roll, pitch and yaw rotate about the fixed axes in degrees. Add C to close or O to open after moving.'],
+    ['L x y z [r p y] [C/O]','Move the left TCP by X, Y, Z in cm. Optional roll, pitch and yaw rotate about the fixed axes in degrees. ' +
+      (fivePoint ? 'C or O changes the jaw in the same action.' : 'Add C to close or O to open after moving.')],
     ['LC / LO','Hold the left TCP and close or open the jaw.'],
-    ['R x y z [r p y]',cap.right_wrist ? 'Move the right TCP. Right jaw control is unavailable.' : 'Right wrist and jaw control are unavailable.'],
+    ...(cap.right_wrist ? [['R x y z [r p y]','Move the right TCP. Right jaw control is unavailable.']] : []),
     ['END','Declare the task complete.'],
     ['ABORT reason','Abandon the task and record a reason.']
   ]);
   make('h3',contents,'Coordinates');
   make('p',contents,'+X forward, +Y left, +Z up. Walking uses horizontal heading. ' +
-    (state.controller !== 'motion' ?
+    (fivePoint ?
       'Wrist deltas start at the measured TCP in the ground frame below the last reference pelvis and use its heading.' :
       'Wrist deltas start at the measured TCP in the current full pelvis frame. Stand before walking or turning.'));
   make('h3',contents,'Jog · one step per press');
   table([
     ['W / S · A / D · Q / E','Base forward / back, left / right, turn left / right.'],
     ['I / K · J / L · U / O','Selected TCP forward / back, left / right, up / down.'],
-    ['C / V','Close / open the selected jaw.'],
+    ['C / V',cap.right_wrist ? 'Select the left hand to close or open its jaw.' : 'Close / open the left jaw.'],
     ['1 · 2 · 3','Select 0.5 cm / 1°, 2 cm / 5° or 8 cm / 15°.']
   ]);
+  make('h3',contents,'Check each move');
+  make('p',contents,'If a move ends with PARTIAL, check the measured change and error before continuing. ' +
+    (fivePoint ? 'To check the approach before gripping, move the left wrist, inspect the result, then send LC or LO.' :
+      'A missed approach cancels the pending jaw change. Try a smaller step or adjust your stance.'));
   make('h3',contents,'Stop and resume');
   make('p',contents,(cap.sequences === false ? 'Sequences are disabled. ' :
-    'Enable sequences to join commands with |. Each step uses a fresh observation. ') +
+    'Enable sequences to join commands with |. The console checks all commands against the interface limits before moving. Each step uses a fresh observation. ') +
     'Stop or Esc pauses after the active action and cancels any remaining steps. Resume waits for new input. ' +
-    (state.controller !== 'motion' ? 'An active five-point action includes its jaw change.' :
+    (fivePoint ? 'An active HUA-5P action includes its jaw change.' :
       'Stop can cancel a grip segment that has not started.'));
 };
 $('pose').onclick = () => {

@@ -15,7 +15,7 @@ from http.server import ThreadingHTTPServer
 from pathlib import Path
 
 from .live import _Handler
-from .skydive_commands import capabilities, jog, parse_line
+from .skydive_commands import capabilities, check_limits, jog, parse_line
 
 IDLE = ("READY", "REJECTED", "PARTIAL")
 HEARTBEAT_S = 2.0
@@ -67,7 +67,7 @@ class Console:
 
     def state(self, client=None):
         with self.cv:
-            if client == self.client and self.data["status"] == "EXECUTING":
+            if client and client == self.client and self.data["status"] == "EXECUTING":
                 self.cancelled()  # A late reconnect cannot revive a cancelled suffix.
                 self.last_seen = time.monotonic()
                 self.cv.notify_all()
@@ -196,6 +196,8 @@ class Console:
             commands = parse_line(text)
             if self.args.no_sequences and len(commands) > 1:
                 raise ValueError("Sequences disabled")
+            for command in commands:
+                check_limits(command, data["capabilities"])
         except ValueError as exc:
             self.receipt(row, "REJECTED", str(exc))
             return 422, str(exc)
@@ -274,7 +276,7 @@ def serve(args):
     if args.output is None:
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         args.output = Path("runs") / f"{stamp}-skydive-{secrets.token_hex(3)}"
-    args.output.mkdir(parents=True)
+    args.output.mkdir(mode=0o700, parents=True)
     c = Console(args)
     reviews = []
     with (

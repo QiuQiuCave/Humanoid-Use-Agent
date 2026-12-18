@@ -112,7 +112,8 @@ def capabilities(controller: str, *, standing_z: float | None = None) -> dict:
     }
 
 
-def _check(command, limits):
+def check_limits(command, limits):
+    """Check controller capabilities and static limits before any step starts."""
     op, args = command.op, command.args
     if op.startswith("R"):
         if not limits["right_wrist"]:
@@ -240,7 +241,7 @@ def build_action(
         raise ValueError("Missing or invalid observation version")
     if controller != "motion" and standing_z is None and command.op == "S":
         standing_z = observation["reference"]["pelvis"][2] + squat_m
-    _check(command, capabilities(controller, standing_z=standing_z))
+    check_limits(command, capabilities(controller, standing_z=standing_z))
     if command.op == "END":
         action = {"type": "finish"}
     elif command.op == "ABORT":

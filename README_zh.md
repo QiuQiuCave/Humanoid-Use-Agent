@@ -16,7 +16,7 @@
   <a href="#hua-chat">HUA Chat</a> ·
   <a href="docs/g1.md#drive-the-same-body-with-a-new-provider">接入模型</a> ·
   <a href="#身体接口">身体接口</a> ·
-  <a href="docs/skydive.md">键鼠控制台</a> ·
+  <a href="#hua-键鼠控制台">键鼠控制台</a> ·
   <a href="README.md">English</a>
 </p>
 
@@ -56,6 +56,20 @@ G1 默认使用 **HUA-Motion**。选择 **HUA-5P** 后，可用 `--backend` 切�
 要自由输入任务，先[接入多模态模型](docs/g1.md#drive-the-same-body-with-a-new-provider)，再运行 `python -m hua.g1 chat --limit 40`。整个会话共用 40 次请求额度。勾选 **One decision** 可以逐轮查看决策，点击 **Update** 可以在当前动作完成后切换目标。
 
 [本地视觉模型](docs/g1.md#local-vision-chat-on-apple-silicon) · [通过 Codex CLI 接入 Astra](docs/g1.md#astra-via-codex-cli) · [交互指南](docs/g1.md#chat-with-g1)
+
+## HUA 键鼠控制台
+
+你可以亲手用键鼠控制 G1，也可以让 Skydive 等能操作电脑的智能体使用同一个浏览器界面。控制台在本机运行，显示三路相机画面、身体读数和每一步的执行结果，无需模型账号。
+
+[![HUA-Motion 控制面板。头部、左腕和侧面相机同时显示 G1 伸手靠近红罐的过程，右侧显示实测位移和误差。](docs/media/console.png)](docs/media/console.png)
+
+*截图来自 G1 厨房仿真的浏览器自动化测试。指令要求左手前移 8 厘米，实测前移 7.92 厘米。[查看同一时刻的跟随视角](docs/media/spectator.png)。*
+
+[安装 G1 仿真环境](#运行-g1)后运行 `python -m hua.g1 skydive`。等到 **READY**，输入 `L 0.5 0 0` 并按回车，让左手向前移动 0.5 厘米。在 **Last action** 查看实测结果，再决定下一步。
+
+要交给 Skydive 操作，运行 `python -m hua.g1 skydive --operator skydive --no-sequences` 新开一轮。该命令会标记操作员并限制每次只提交一条指令。Skydive 需单独启动。
+
+[操作指南](docs/skydive.md) · [交给 Skydive](docs/skydive.md#交给-skydive) · [独立控制台仓库](https://github.com/QiuQiuCave/HUA-Skydive)
 
 ## 同一间厨房，三条不同的指令
 
@@ -99,8 +113,6 @@ python -m hua.g1 demo --viewer
 | 用 [SONIC](docs/sonic.md) 执行同一组五点指令 | `python -m hua.g1 demo --controller hua-5p --backend sonic --viewer` |
 | 让[自己的模型](docs/g1.md#drive-the-same-body-with-a-new-provider)重新完成厨房任务 | `python -m hua.g1 run --viewer --limit 40` |
 | 打开[键鼠控制台](docs/skydive.md)和只读跟随视角 | `python -m hua.g1 skydive --spectator` |
-
-你或能操作电脑的智能体可以根据三路 RGB 和本体反馈，在控制台输入数值动作。去掉 `--spectator` 即可使用单窗口。控制台本身不调用模型。
 
 ## macOS 与 Apple Silicon
 

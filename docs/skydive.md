@@ -1,15 +1,24 @@
 # HUA 键鼠控制台与 Skydive 操作指南
 
-在 Mac 上打开一个本地网页，用键盘或鼠标直接控制 MuJoCo 里的 G1。控制台没有模型客户端。你可以亲手操作，也可以让能看屏幕和使用键鼠的 Skydive 决定每一步。原有 `demo`、Viewer、`chat` 和 `chat --astra` 仍是独立入口。
+[English](skydive_en.md)
+
+在 Apple Silicon Mac 或 Linux 上打开一个本地网页，用键盘或鼠标直接控制 MuJoCo 里的 G1。控制台没有模型客户端。你可以亲手操作，也可以让能看屏幕和使用键鼠的 Skydive 决定每一步。原有 `demo`、Viewer、`chat` 和 `chat --astra` 仍是独立入口。
+
+[![HUA 键鼠控制台的三路相机、身体读数和微调按键](media/console.png)](media/console.png)
+
+*浏览器自动化测试截图。HUA-Motion 执行 `L 8 0 0` 后，左手向前移动了 7.92 厘米。*
 
 ## 亲手试用
 
-本机已有环境时，双击 [HUA-Console.command](../tools/HUA-Console.command) 即可打开 HUA-Motion。新机器先按 [Mac 安装说明](../MAC_HANDOFF.md) 准备环境。下面三条启动指令任选其一，运行时保留终端，浏览器未自动打开时复制它打印的完整本机链接。
+本机已有环境时，双击 [HUA-Console.command](../tools/HUA-Console.command) 即可打开 HUA-Motion。新机器先按 [G1 快速开始](../README_zh.md#运行-g1) 或 [Mac 安装说明](../MAC_HANDOFF.md) 准备环境。下面三条启动指令任选其一，运行时保留终端，浏览器未自动打开时复制它打印的完整本机链接。
 
 ```sh
 # 在仓库根目录执行
 source .venv/bin/activate
-unset MUJOCO_GL PYOPENGL_PLATFORM
+case "$(uname -s)" in
+    Darwin) unset MUJOCO_GL PYOPENGL_PLATFORM ;;
+    Linux) export MUJOCO_GL=egl ;;
+esac
 python -m hua.g1 skydive
 python -m hua.g1 skydive --controller hua-5p
 python -m hua.g1 skydive --task "Turn left and lift your left hand."
@@ -21,6 +30,8 @@ python -m hua.g1 skydive --task "Turn left and lift your left hand."
 
 ## 双屏演示
 
+[![仿真时间 37.62 秒，与上图同步的左前方只读跟随视角](media/spectator.png)](media/spectator.png)
+
 双击 [HUA-Dual.command](../tools/HUA-Dual.command) 或运行 `python -m hua.g1 skydive --spectator`。控制台在默认浏览器打开，macOS 会将跟随画面放在系统编号为 2 的显示器上。用 `--spectator 1` 可改到主屏。若指定屏幕或原生窗口不可用，会尝试在浏览器打开观众页。Linux 使用浏览器窗口。终端的 `Console` 和 `Spectator` 分别是两个本机地址，关闭观众窗口后可以重新打开同一个观众链接。
 
 第二个窗口只读，从左前方约 55° 跟随机器人，显示 1280×720 的 MuJoCo 画面、当前指令和仿真时间。双击画面或按 **F** 切换全屏，按 **H** 隐藏或恢复信息。指令仍在控制台输入。等待下一步时画面保持静止。重置后两个窗口跟随同一个新世界。
@@ -30,7 +41,7 @@ python -m hua.g1 skydive --task "Turn left and lift your left hand."
 > You may use both HUA windows. Observe the three robot cameras and body readings on the console, and the live front three-quarter view on the second display. Issue commands only in the console. Wait for a fresh snapshot before your next action.
 
 ```sh
-./tools/HUA-Dual.command --operator skydive --no-sequences
+python -m hua.g1 skydive --operator skydive --no-sequences --spectator
 ```
 
 ## 交给 Skydive
@@ -41,10 +52,10 @@ python -m hua.g1 skydive --task "Turn left and lift your left hand."
 4. 让它一次决定一条动作。若你要中止，点击 **Stop** 或在控制页按 Esc。结束后点击 **End session**，等待后台完成录像和审计，再打开记录。
 
 ```sh
-./tools/HUA-Console.command --operator skydive --no-sequences
+python -m hua.g1 skydive --operator skydive --no-sequences
 ```
 
-> Operate the simulated G1 through the visible HUA console. Use only the three RGB views, robot readings, action feedback and on-screen controls. I will give you the task separately. In Command mode, enter one command and press Return. Wait for READY and a fresh snapshot before deciding again. If REJECTED or PARTIAL appears, read the receipt and inspect the current images before choosing a correction. Distances are in centimeters and angles in degrees. +X is forward, +Y left, +Z up. Use Guide for the syntax. Switch to Jog only for a single adjustment, then switch back. Check the images and measured jaw width after gripping. Enter END only when the goal looks complete, or ABORT followed by a reason if you cannot continue. Do not reset, leave the console, inspect files or developer tools, use external APIs, or ask another model to act.
+> Operate the simulated G1 through the visible HUA console. Use only the three RGB views, robot readings, action feedback and on-screen controls. I will give you the task separately. In Command mode, enter one command and press Return. Wait until the status is READY, REJECTED or PARTIAL. Check the receipt and the current images before deciding again. A rejected command can leave the snapshot unchanged. Distances are in centimeters and angles in degrees. +X is forward, +Y left, +Z up. Use Guide for the syntax. Switch to Jog only for a single adjustment, then switch back. Check the images and measured jaw width after gripping. Enter END only when the goal looks complete, or ABORT followed by a reason if you cannot continue. Do not reset, leave the console, inspect files or developer tools, use external APIs, or ask another model to act.
 
 ## 指令
 
@@ -89,7 +100,7 @@ python -m hua.g1 skydive --task "Turn left and lift your left hand."
 ## 停止、修正和保存
 
 - **REJECTED** 保持位置和版本，允许改正后直接重试。**PARTIAL** 表示截断、限幅、跟踪偏差或夹爪读数异常，先观察实测变化。夹爪目标、开度和实际物体状态需分开判断。身体失稳或仿真故障进入 **ERROR**，保留记录并等待明确重置或结束。
-- 首轮建议保持单条输入。勾选 **Allow | sequence** 后可一次显式写入最多 8 步。整行先检查语法，每步按新观测计算。遇到拒绝、限幅、部分执行、停止或失去提交页连接，未开始的尾部作废。服务器不接受忙时排队、旧会话、过期版本或重复 ID。用 `--no-sequences` 从服务端关闭序列。
+- 首轮建议保持单条输入。勾选 **Allow | sequence** 后可一次显式写入最多 8 步。执行前会检查整行语法、手腕与夹爪是否可用，以及步长、转角和下蹲深度是否超限。例如，HUA-Motion 收到 `F2 | R 1 0 0` 会整行拒绝，机器人不会先走 2 cm。每一步仍按最新观测检查可达性。遇到拒绝、限幅、部分执行、停止或失去提交页连接，未开始的尾部作废。服务器不接受忙时排队、旧会话、过期版本或重复 ID。用 `--no-sequences` 从服务端关闭序列。此时输入框下方会显示 **One command at a time**。
 - **Stop** 在当前动作边界暂停，**Resume** 只恢复输入。HUA-Motion 能取消尚未开始的独立夹爪段。HUA-5P 的单个五点动作包含夹爪变化，会执行到该动作结束。每个后续步骤都等原提交页重新请求状态，约 2 秒无心跳则取消。刷新页面不会重新提交。**Reset** 保存并创建独立新世界。**End session** 保存并关闭整个服务。直接关掉标签页只会断开浏览器。
 - 每轮目录为 `runs/<时间>-skydive-<随机值>/<会话ID>/`。输入原文、按键、来源、动作和回执在 `events.jsonl`。身体、种子和代码摘要在 `scene.json`。任务、请求、RGB、最后观测在 `public/`。输入数、原生提交数、执行段数、模型调用数与耗时在 `summary.json`。客户端用量未知，记为 null。操作员类型由启动参数声明，默认 human，测试脚本用 automation。
 - 独立子进程重放 `physics.npz`，输出 `audit.npz`、`verification.json`、第三人称 `replay.mp4` 和文件摘要。场后再查看这些文件，控制页无法读取它们。END 后的 500 ms 保持窗口只用于验收。原始任务看 `passed`，自定义任务只看诊断。系统 FFmpeg 不可用时自动选择 imageio-ffmpeg。场后只读复核命令如下。
@@ -137,7 +148,7 @@ OPENBLAS_NUM_THREADS=1 HUA_TEST_G1=1 HUA_TEST_ANCHOR=1 python -m unittest discov
 python -m hua.g1 skydive --operator automation --no-browser
 ```
 
-浏览器测试使用已安装的 Chrome 和 `playwright-core`。在另一个终端的同一仓库中，将完整控制台地址赋给 `URL`。每个脚本都需要独立的新 automation 会话，会重置并结束测试世界。第一个脚本也可用于以 `--controller hua-5p` 启动的测试会话。
+浏览器测试使用已安装的 Chrome 和 `playwright-core`。在另一个终端的同一仓库中，将完整控制台地址赋给 `URL`。每个脚本都需要独立的新 automation 会话，会重置并结束测试世界。第一个脚本也可用于以 `--controller hua-5p` 启动的测试会话。单独加上 `--no-sequences` 启动测试会话，可验证单条输入模式。
 
 ```sh
 npm install --prefix runs/browser-test playwright-core
@@ -145,4 +156,10 @@ export NODE_PATH="$PWD/runs/browser-test/node_modules"
 node tools/check_skydive_browser.cjs "$URL" runs/browser-test/screens
 # Restart HUA-Motion in another terminal and update URL before measuring.
 node tools/measure_skydive_input.cjs "$URL" runs/browser-test/timings.json
+```
+
+要同时验证跟随画面，启动测试会话时加上 `--spectator`。把终端打印的两个链接分别赋给 `URL` 和 `SPECTATOR_URL`，再在第二个终端运行以下命令。
+
+```sh
+node tools/check_skydive_browser.cjs "$URL" runs/browser-test/screens "$SPECTATOR_URL"
 ```

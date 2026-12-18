@@ -66,10 +66,28 @@ class ConsoleTests(unittest.TestCase):
             self.assertEqual(c.data["state_version"], 1)
         c.args.no_sequences = True
         self.assertEqual(c.post("command", {**self.input, "text": "LC | LO", "id": "off"})[0], 422)
-        extra = {"key": "k", "hand": "R", "step": 1}
+        extra = {"key": "k", "hand": "L", "step": 1}
         self.assertEqual(c.post("command", {**self.input, **extra})[0], 400)
-        self.assertEqual(c.post("command", {**self.input, **extra, "source": "jog"})[0], 202)
-        self.assertEqual(c.pending[1][0].text, "R -0.5 0 0")
+        jog = {**self.input, **extra, "source": "jog"}
+        self.assertEqual(c.post("command", {**jog, "id": "bad", "hand": "R"})[0], 422)
+        self.assertIsNone(c.pending)
+        self.assertEqual(c.post("command", jog)[0], 202)
+        self.assertEqual(c.pending[1][0].text, "L -0.5 0 0")
+
+    def test_invalid_later_step_rejects_whole_line_before_motion(self):
+        for backend in ("motion", "anchor", "sonic"):
+            self.c.args.controller = backend
+            c = Console(self.c.args)
+            c.data.update(status="READY", state_version=1)
+            payload = {**self.input, "session": c.data["session"]}
+            for i, text in enumerate(("F2 | R 1 0 0 C", "F2 | T100", "F2 | A 200 200", "F2 | S25")):
+                with self.subTest(backend=backend, text=text):
+                    code, _ = c.post("command", {**payload, "id": str(i), "text": text})
+                    self.assertEqual(code, 422)
+                    self.assertIsNone(c.pending)
+                    self.assertEqual(c.data["state_version"], 1)
+            code, _ = c.post("command", {**payload, "text": "F2 | R 1 0 0"})
+            self.assertEqual(code, 422 if backend == "motion" else 202)
 
     @unittest.skipUnless(find_spec("mujoco") and find_spec("numpy"), "install g1")
     def test_anchor_delta_uses_commanded_heading(self):
@@ -94,6 +112,14 @@ class ConsoleTests(unittest.TestCase):
         c.post("control/resume", self.session)
         self.assertIsNone(c.pending)
         self.assertEqual(c.data["status"], "READY")
+
+    def test_anonymous_poll_cannot_keep_a_sequence_alive(self):
+        c = self.c
+        self.assertEqual(c.post("command", {**self.input, "text": "F5 | T5"})[0], 202)
+        with patch("hua.g1.skydive.time.monotonic", return_value=c.last_seen + 1):
+            submitted = c.last_seen
+            c.state()
+            self.assertEqual(c.last_seen, submitted)
 
     def test_only_original_tab_keeps_a_sequence_alive(self):
         c = self.c

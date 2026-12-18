@@ -13,6 +13,8 @@
 *.mp4
 *.png
 !/docs/media/hku-seal.png
+!/docs/media/console.png
+!/docs/media/spectator.png
 !/hua/g1/kitchen/*.png
 *.zip
 output/
